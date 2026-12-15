@@ -37,6 +37,11 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release
 
+      - name: Verify APK package name
+        run: |
+          AAPT=$(find "$ANDROID_SDK_ROOT/build-tools" -name aapt | sort -V | tail -n 1)
+          "$AAPT" dump badging build/app/outputs/flutter-apk/app-release.apk | grep "package: name='com.slipo.app'"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:

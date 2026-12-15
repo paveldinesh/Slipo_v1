@@ -13,6 +13,11 @@ Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`
 
 ## Resolved
 
+- [2026-12-15] `android/app/google-services.json` — verified Firebase Android config exists with `com.slipo.app`.
+- [2026-12-15] `android/app/build.gradle.kts` & `MainActivity.kt` — set `namespace` and `applicationId` to `com.slipo.app`, moved `MainActivity.kt` to `com/slipo/app/`, and removed `com/example/`.
+- [2026-12-15] `android/settings.gradle.kts` & `android/app/build.gradle.kts` — added `com.google.gms.google-services` (`4.4.2`) plugin.
+- [2026-12-15] `AndroidManifest.xml` & `android/app/build.gradle.kts` — set `android:label="Slipo"` and added release keystore TODO comment.
+- [2026-12-15] `.github/workflows/build-apk.yml` — added `aapt dump badging` verification for `com.slipo.app`.
 - [2026-12-15] `genKit/src/flows/scanReceipt.flow.ts` — added two-step row-count prompt (`items_printed_count` == `items.length`), `temperature: 0`, and strict JSON parse with fence stripping.
 - [2026-12-15] `genKit/src/flows/scanReceipt.flow.ts` & `scan_models.dart` — separated fixed `system` prompt from bill image data and enforced schema whitelisting, typo mapping (`amout`/`marchant`/`catagory`), and length limits.
 - [2026-12-15] `scan_result_screen.dart` & `scan_service.dart` — verified plain-text display escaping (no HTML/markdown/WebView) and added SHA-256 `ScanImageCache` to avoid duplicate Gemini calls.
