@@ -67,7 +67,6 @@ final dashboardStatsProvider = Provider<DashboardStats>((ref) {
   final currentMonth = now.month;
   final currentYear = now.year;
 
-  double totalSpend = 0.0;
   double totalAllTime = 0.0;
   int activeWarranties = 0;
   List<ReceiptModel> expiringWarranties = [];
@@ -76,7 +75,6 @@ final dashboardStatsProvider = Provider<DashboardStats>((ref) {
   for (final r in receipts) {
     totalAllTime += r.totalAmount;
     if (r.purchaseDate.month == currentMonth && r.purchaseDate.year == currentYear) {
-      totalSpend += r.totalAmount;
       categoryMap[r.category] = (categoryMap[r.category] ?? 0.0) + r.totalAmount;
     }
 

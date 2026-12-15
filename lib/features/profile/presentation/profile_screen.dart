@@ -263,7 +263,6 @@ class _MenuItem extends StatelessWidget {
     required this.textPrimary,
     required this.textSec,
     required this.onTap,
-    this.trailing,
     this.iconColor,
     this.isLast = false,
   });

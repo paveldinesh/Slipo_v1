@@ -22,8 +22,6 @@ class ReceiptDetailsScreen extends ConsumerStatefulWidget {
 }
 
 class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
-  bool _isFavorited = false;
-
   @override
   Widget build(BuildContext context) {
     final receiptId = widget.receiptId;
