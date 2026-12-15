@@ -8,14 +8,14 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/home/presentation/dashboard_screen.dart';
 import '../../features/receipt/presentation/receipt_details_screen.dart';
-import '../../features/scan/domain/scan_models.dart';
+import '../../features/receipt/presentation/receipt_preview_screen.dart';
+import '../../features/scan/parsing/total_parser.dart';
 import '../../features/scan/presentation/scan_camera_screen.dart';
 import '../../features/scan/presentation/scan_reading_screen.dart';
-import '../../features/scan/presentation/scan_result_screen.dart';
 import '../../features/scan/presentation/scan_review_screen.dart';
 import '../../features/warranty/presentation/warranty_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
-import '../../features/analytics/presentation/analytics_screen.dart';
+import '../../features/analytics/presentation/expense_overview_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/settings_screen.dart';
 import '../widgets/bottom_nav_bar.dart';
@@ -149,7 +149,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/analytics',
             pageBuilder: (context, state) => CustomTransitionPage(
               key: state.pageKey,
-              child: const AnalyticsScreen(),
+              child: const ExpenseOverviewScreen(),
               transitionsBuilder: (context, animation, secondaryAnimation, child) {
                 return FadeTransition(
                   opacity: CurveTween(curve: Curves.easeInOutCubic).animate(animation),
@@ -180,7 +180,6 @@ final routerProvider = Provider<GoRouter>((ref) {
               final extra = state.extra as Map<String, dynamic>? ?? const {};
               return ScanReviewPhotoScreen(
                 imagePath: extra['imagePath'] as String? ?? '',
-                existingPages: (extra['pages'] as List<ScanResult>?) ?? const [],
               );
             },
           ),
@@ -191,7 +190,6 @@ final routerProvider = Provider<GoRouter>((ref) {
               final extra = state.extra as Map<String, dynamic>? ?? const {};
               return ScanReadingScreen(
                 imagePath: extra['imagePath'] as String? ?? '',
-                existingPages: (extra['pages'] as List<ScanResult>?) ?? const [],
               );
             },
           ),
@@ -200,8 +198,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             parentNavigatorKey: _rootNavigatorKey,
             builder: (context, state) {
               final extra = state.extra as Map<String, dynamic>? ?? const {};
-              return ScanResultScreen(
-                pages: (extra['pages'] as List<ScanResult>?) ?? const [],
+              return ReceiptPreviewScreen(
+                imagePath: extra['imagePath'] as String?,
+                parsedBill: extra['parsedBill'] as ParsedBill?,
+                isManualEntry: extra['isManualEntry'] == true,
               );
             },
           ),

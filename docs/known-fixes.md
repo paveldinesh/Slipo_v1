@@ -13,6 +13,11 @@ Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`
 
 ## Resolved
 
+- [2026-12-15] `pubspec.yaml`, `main.dart`, & `scan_service.dart` — removed server `scanReceipt` path, `cloud_functions`, and `firebase_app_check`; switched to free on-device ML Kit OCR.
+- [2026-12-15] `lib/features/scan/parsing/total_parser.dart` — added pure Dart `TotalParser` for bounding-box row rebuilding, bottom-most printed TOTAL, STORE, DATE, and CATEGORY.
+- [2026-12-15] `receipt_preview_screen.dart` & `scan_reading_screen.dart` — rebuilt ticket review screen (hero TOTAL, store, date, category, manual entry, warranty prompt, `"needs review"` status).
+- [2026-12-15] `expense_overview_screen.dart` & `app_router.dart` — added monthly `ExpenseOverviewScreen` sorted by category spend from saved totals only.
+- [2026-12-15] `test/total_parser_test.dart` — added unit and widget tests for `TotalParser`, `computeMonthlyOverview`, and `ReceiptPreviewScreen`.
 - [2026-12-15] `android/app/google-services.json` — verified Firebase Android config exists with `com.slipo.app`.
 - [2026-12-15] `android/app/build.gradle.kts` & `MainActivity.kt` — set `namespace` and `applicationId` to `com.slipo.app`, moved `MainActivity.kt` to `com/slipo/app/`, and removed `com/example/`.
 - [2026-12-15] `android/settings.gradle.kts` & `android/app/build.gradle.kts` — added `com.google.gms.google-services` (`4.4.2`) plugin.

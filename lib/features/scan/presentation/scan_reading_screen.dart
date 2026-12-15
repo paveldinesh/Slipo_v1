@@ -4,23 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/spacing.dart';
 import '../../../theme/app_colors.dart';
-import '../data/scan_service.dart';
-import '../domain/scan_models.dart';
+import '../data/scan_image_service.dart';
+import '../parsing/total_parser.dart';
 
 class ScanReadingScreen extends StatefulWidget {
   final String imagePath;
-  final List<ScanResult> existingPages;
-  final ScanService? scanService;
-  final Future<bool> Function()? onlineCheckerOverride;
-  final Duration timeoutDuration;
+  final Future<ParsedBill> Function(File file)? parserOverride;
 
   const ScanReadingScreen({
     super.key,
     required this.imagePath,
-    this.existingPages = const [],
-    this.scanService,
-    this.onlineCheckerOverride,
-    this.timeoutDuration = ScanService.callTimeout,
+    this.parserOverride,
   });
 
   @override
@@ -28,7 +22,7 @@ class ScanReadingScreen extends StatefulWidget {
 }
 
 class _ScanReadingScreenState extends State<ScanReadingScreen> {
-  bool _timedOutOrFailed = false;
+  bool _failed = false;
   bool _cancelled = false;
   String? _errorMessage;
 
@@ -41,61 +35,40 @@ class _ScanReadingScreenState extends State<ScanReadingScreen> {
   Future<void> _startReading() async {
     if (!mounted) return;
     setState(() {
-      _timedOutOrFailed = false;
+      _failed = false;
       _cancelled = false;
       _errorMessage = null;
     });
 
-    final online = await (widget.onlineCheckerOverride ?? ScanService.isOnline)();
-    if (!mounted || _cancelled) return;
-
-    if (!online) {
-      final draftPage = ScanResult(
-        isOfflineDraft: true,
-        imagePaths: [widget.imagePath],
-      );
-      await _openResult([...widget.existingPages, draftPage]);
-      return;
-    }
-
     try {
-      final service = widget.scanService ?? ScanService();
-      final result = await service
-          .scanImage(File(widget.imagePath))
-          .timeout(widget.timeoutDuration);
+      final parse = widget.parserOverride ?? ScanImageService.recognizeAndParse;
+      final bill = await parse(File(widget.imagePath));
       if (!mounted || _cancelled) return;
-      await _openResult([...widget.existingPages, result]);
-    } on TimeoutException {
-      if (!mounted || _cancelled) return;
-      setState(() {
-        _timedOutOrFailed = true;
-        _errorMessage = 'Taking longer than expected.';
-      });
+      context.pushReplacement(
+        '/scan/result',
+        extra: {
+          'imagePath': widget.imagePath,
+          'parsedBill': bill,
+          'isManualEntry': false,
+        },
+      );
     } catch (e) {
       if (!mounted || _cancelled) return;
       setState(() {
-        _timedOutOrFailed = true;
+        _failed = true;
         _errorMessage = e.toString().replaceFirst('Exception: ', '');
       });
     }
   }
 
-  Future<void> _openResult(List<ScanResult> pages) async {
-    final updatedPages = await context.push<List<ScanResult>>(
-      '/scan/result',
-      extra: {'pages': pages},
-    );
-    if (mounted) {
-      context.pop(updatedPages ?? pages);
-    }
-  }
-
   void _enterManually() {
-    final emptyPage = ScanResult(
-      isManualEntry: true,
-      imagePaths: [widget.imagePath],
+    context.pushReplacement(
+      '/scan/result',
+      extra: {
+        'imagePath': widget.imagePath,
+        'isManualEntry': true,
+      },
     );
-    _openResult([...widget.existingPages, emptyPage]);
   }
 
   @override
@@ -129,7 +102,7 @@ class _ScanReadingScreenState extends State<ScanReadingScreen> {
                 ),
               ),
               const Spacer(),
-              if (!_timedOutOrFailed) ...[
+              if (!_failed) ...[
                 const CircularProgressIndicator(color: AppColors.primary),
                 const SizedBox(height: spaceLg),
                 Text(
@@ -140,10 +113,10 @@ class _ScanReadingScreenState extends State<ScanReadingScreen> {
                       ),
                 ),
               ] else ...[
-                const Icon(Icons.schedule_rounded, size: 40, color: AppColors.warning),
+                const Icon(Icons.warning_amber_rounded, size: 40, color: AppColors.warning),
                 const SizedBox(height: spaceMd),
                 Text(
-                  _errorMessage ?? 'Could not read bill right now.',
+                  _errorMessage ?? 'Could not read bill on device.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: textPrimary,
@@ -181,7 +154,7 @@ class _ScanReadingScreenState extends State<ScanReadingScreen> {
                 key: const Key('reading-cancel'),
                 onPressed: () {
                   _cancelled = true;
-                  context.pop(widget.existingPages);
+                  context.pop();
                 },
                 child: const Text('Cancel'),
               ),
@@ -192,4 +165,3 @@ class _ScanReadingScreenState extends State<ScanReadingScreen> {
     );
   }
 }
-

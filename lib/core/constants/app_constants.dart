@@ -1,5 +1,3 @@
-const int kDailyScanLimit = 100;
-
 class AppConstants {
   static const String appName = 'ReceiptVault';
   static const String currencyRupee = '₹';

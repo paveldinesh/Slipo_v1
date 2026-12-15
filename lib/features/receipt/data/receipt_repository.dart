@@ -319,9 +319,7 @@ class FirestoreReceiptRepository implements ReceiptRepository {
   Future<void> addReceipt(ReceiptModel receipt) async {
     if (_isFirebaseAvailable) {
       final data = receipt.toJson();
-      if (receipt.totalAmount <= 0) {
-        data['status'] = 'needs review';
-      }
+      data['status'] = receipt.totalAmount <= 0 ? 'needs review' : 'ok';
       await _firestore!.collection('receipts').add(data);
     } else {
       _localCache.insert(0, receipt);

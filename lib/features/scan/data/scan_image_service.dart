@@ -1,8 +1,10 @@
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:image/image.dart' as img;
 import '../domain/scan_models.dart';
+import '../parsing/total_parser.dart';
 
 const int kMaxUploadLongSide = 1600;
 const int kGlarePixelThreshold = 250;
@@ -104,6 +106,29 @@ class ScanImageService {
       return File(path);
     } catch (_) {
       return file;
+    }
+  }
+
+  /// Runs on-device ML Kit OCR on the 1600px JPEG-85 image and parses TOTAL, STORE, DATE, CATEGORY.
+  static Future<ParsedBill> recognizeAndParse(File file) async {
+    final prepared = await prepareForUpload(file);
+    final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
+    try {
+      final recognized = await recognizer.processImage(InputImage.fromFile(prepared));
+      final boxLines = <OcrBoxLine>[
+        for (final block in recognized.blocks)
+          for (final line in block.lines)
+            OcrBoxLine(
+              text: line.text,
+              left: line.boundingBox.left,
+              top: line.boundingBox.top,
+              bottom: line.boundingBox.bottom,
+            ),
+      ];
+      final rows = TotalParser.rebuildRowsFromBoxes(boxLines);
+      return TotalParser.parseRows(rows);
+    } finally {
+      await recognizer.close();
     }
   }
 }
