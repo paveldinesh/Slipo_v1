@@ -8,6 +8,11 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/home/presentation/dashboard_screen.dart';
 import '../../features/receipt/presentation/receipt_details_screen.dart';
+import '../../features/scan/domain/scan_models.dart';
+import '../../features/scan/presentation/scan_camera_screen.dart';
+import '../../features/scan/presentation/scan_reading_screen.dart';
+import '../../features/scan/presentation/scan_result_screen.dart';
+import '../../features/scan/presentation/scan_review_screen.dart';
 import '../../features/warranty/presentation/warranty_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
 import '../../features/analytics/presentation/analytics_screen.dart';
@@ -164,18 +169,43 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/scan',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => Scaffold(
-          appBar: AppBar(title: const Text('Scan')),
-          body: const Center(child: Text('Scan coming soon')),
+        builder: (context, state) => ScanCameraScreen(
+          startInGallery: state.uri.queryParameters['source'] == 'gallery',
         ),
-      ),
-      GoRoute(
-        path: '/preview',
-        parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => Scaffold(
-          appBar: AppBar(title: const Text('Preview')),
-          body: const Center(child: Text('Scan coming soon')),
-        ),
+        routes: [
+          GoRoute(
+            path: 'review',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (context, state) {
+              final extra = state.extra as Map<String, dynamic>? ?? const {};
+              return ScanReviewPhotoScreen(
+                imagePath: extra['imagePath'] as String? ?? '',
+                existingPages: (extra['pages'] as List<ScanResult>?) ?? const [],
+              );
+            },
+          ),
+          GoRoute(
+            path: 'reading',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (context, state) {
+              final extra = state.extra as Map<String, dynamic>? ?? const {};
+              return ScanReadingScreen(
+                imagePath: extra['imagePath'] as String? ?? '',
+                existingPages: (extra['pages'] as List<ScanResult>?) ?? const [],
+              );
+            },
+          ),
+          GoRoute(
+            path: 'result',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (context, state) {
+              final extra = state.extra as Map<String, dynamic>? ?? const {};
+              return ScanResultScreen(
+                pages: (extra['pages'] as List<ScanResult>?) ?? const [],
+              );
+            },
+          ),
+        ],
       ),
       GoRoute(
         path: '/receipt/:id',

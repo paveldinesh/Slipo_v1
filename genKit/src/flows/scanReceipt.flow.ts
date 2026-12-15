@@ -1,20 +1,20 @@
-import { z } from 'zod';
-import { ai } from '../genkit.config';
-import { VerifiedReceiptOutputSchema } from '../schemas/receipt.schema';
+import { ai } from '../genkit.config.js';
+import {
+  ScanReceiptInputSchema,
+  ScanReceiptOutputSchema,
+} from '../schemas/receipt.schema.js';
 
 export const MAX_IMAGE_BYTES = 500 * 1024;
 export const MAX_IMAGE_LONG_SIDE = 1600;
 
 export function getImageDimensions(buf: Buffer): { width: number; height: number } | null {
   if (buf.length < 24) return null;
-  // PNG signature
   if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
     return {
       width: buf.readUInt32BE(16),
       height: buf.readUInt32BE(20),
     };
   }
-  // JPEG SOI
   if (buf[0] === 0xff && buf[1] === 0xd8) {
     let offset = 2;
     while (offset + 9 < buf.length) {
@@ -45,20 +45,13 @@ export function validateReceiptImage(imageBase64: string): void {
   }
 }
 
-export const VerifiedReceiptInputSchema = z.object({
-  imageBase64: z.string().describe('Base64 encoded JPEG of receipt, max 1600px long side and 500KB'),
-  ocrText: z.string().optional().default('').describe('Optional OCR text'),
-});
-
-export { VerifiedReceiptOutputSchema };
-
-export const verifiedReceiptFlow = ai.defineFlow(
+export const scanReceiptFlow = ai.defineFlow(
   {
-    name: 'verifiedReceiptFlow',
-    inputSchema: VerifiedReceiptInputSchema,
-    outputSchema: VerifiedReceiptOutputSchema,
+    name: 'scanReceiptFlow',
+    inputSchema: ScanReceiptInputSchema,
+    outputSchema: ScanReceiptOutputSchema,
   },
-  async ({ imageBase64, ocrText }) => {
+  async ({ imageBase64 }) => {
     validateReceiptImage(imageBase64);
 
     const { output } = await ai.generate({
@@ -70,8 +63,12 @@ export const verifiedReceiptFlow = ai.defineFlow(
       prompt: [
         {
           text:
-            'Extract receipt fields. Copy every value exactly as printed. Do not calculate or guess. Use null when not visible. Include every item row, even if a value is unreadable (amount null). Dates are DD/MM/YYYY -> return YYYY-MM-DD or null. Return merchant, bill_no, date, items [{name, quantity, rate, amount}], subtotal, tax (sum of CGST, SGST, IGST, VAT, GST as printed, or null), round_off, total_amount (printed Net/Grand/Total, never computed), amount_in_words, and items_printed_count (from "Items / Qty" if printed, else null).' +
-            (ocrText ? `\n\nOCR:\n${ocrText}` : ''),
+            'Copy values exactly as printed. Never calculate. Use null if not visible. ' +
+            'Include every item row (use null if amount is unreadable). ' +
+            'Dates in DD/MM/YYYY -> return YYYY-MM-DD. ' +
+            'tax is the sum of printed GST/CGST/SGST/VAT or null. ' +
+            'total_amount is the printed Net/Grand/Total only. ' +
+            'warranty_months only for warranty cards.',
         },
         {
           media: {
@@ -80,11 +77,11 @@ export const verifiedReceiptFlow = ai.defineFlow(
           },
         },
       ],
-      output: { schema: VerifiedReceiptOutputSchema },
+      output: { schema: ScanReceiptOutputSchema },
     });
 
     if (!output) {
-      throw new Error('Model returned empty output for verifiedReceiptFlow');
+      throw new Error('Model returned empty output for scanReceiptFlow');
     }
     return output;
   },

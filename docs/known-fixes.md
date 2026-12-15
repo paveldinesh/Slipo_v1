@@ -13,6 +13,7 @@ Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`
 
 ## Resolved
 
+- [2026-12-15] `feature/scan-rebuild` (Commit 2) — rebuilt 5-step scan flow (`/scan`, `/scan/review`, `/scan/reading`, `/scan/result`), `scanReceipt` Gemini 2.5 Flash-Lite callable (100/day + App Check), offline pending drafts, warranty/multi-page support, and parser-free unit/widget tests.
 - [2026-12-15] `feature/scan-rebuild` (Commit 1) — removed legacy OCR/parser/scan files, unused ML Kit packages, and scan debug/draft/cache code with `"Scan coming soon"` placeholder routes.
 - [2026-12-11] `app_constants.dart`, `cloud_functions_service.dart`, & `receipt_controller.dart` — added `kGeminiOnly = true` to send every scan directly to Gemini with ML Kit offline/failure fallback, SHA-256 cache, and 100/day testing limit.
 - [2026-12-11] `genKit/src/flows/verifiedReceipt.flow.ts`, `receipt.schema.ts`, & `genkit.config.ts` — aligned `googleai/gemini-2.5-flash-lite` (`maxOutputTokens: 800`, thinking off) and updated schema/prompt to extract printed fields with `null` for missing values.

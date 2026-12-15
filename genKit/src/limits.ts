@@ -1,4 +1,4 @@
-export const DAILY_GEMINI_LIMIT = 100;
+export const DAILY_SCAN_LIMIT = 100;
 export const DAILY_LIMIT_ERROR_MESSAGE = 'daily limit reached, use manual entry';
 
 const dailyUsageCounts = new Map<string, number>();
@@ -8,14 +8,10 @@ function dayKey(userId: string, now: Date = new Date()): string {
   return `${userId}:${day}`;
 }
 
-/**
- * Checks and increments the per-user daily Gemini call count (max 30/day).
- * Throws an Error with DAILY_LIMIT_ERROR_MESSAGE on the 31st call.
- */
 export function checkAndIncrementDailyLimit(userId: string, now: Date = new Date()): number {
   const key = dayKey(userId, now);
   const current = dailyUsageCounts.get(key) ?? 0;
-  if (current >= DAILY_GEMINI_LIMIT) {
+  if (current >= DAILY_SCAN_LIMIT) {
     throw new Error(DAILY_LIMIT_ERROR_MESSAGE);
   }
   const next = current + 1;

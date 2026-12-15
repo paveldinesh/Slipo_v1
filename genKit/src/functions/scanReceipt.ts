@@ -1,11 +1,11 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
-import { verifiedReceiptFlow, validateReceiptImage } from '../flows/verifiedReceipt.flow.js';
+import { scanReceiptFlow, validateReceiptImage } from '../flows/scanReceipt.flow.js';
 import { checkAndIncrementDailyLimit, DAILY_LIMIT_ERROR_MESSAGE } from '../limits.js';
 
 const geminiApiKey = defineSecret('GEMINI_API_KEY');
 
-export const parseReceiptWithGemini = onCall(
+export const scanReceipt = onCall(
   {
     secrets: [geminiApiKey],
     enforceAppCheck: true,
@@ -17,7 +17,6 @@ export const parseReceiptWithGemini = onCall(
       throw new HttpsError('unauthenticated', 'Authentication is required.');
     }
 
-    const ocrText = (request.data?.text as string | undefined) ?? '';
     const imageBase64 = request.data?.imageBase64 as string | undefined;
     if (!imageBase64) {
       throw new HttpsError('invalid-argument', 'imageBase64 is required.');
@@ -36,6 +35,6 @@ export const parseReceiptWithGemini = onCall(
     }
 
     process.env.GEMINI_API_KEY = geminiApiKey.value();
-    return verifiedReceiptFlow({ imageBase64, ocrText });
+    return scanReceiptFlow({ imageBase64 });
   },
 );
