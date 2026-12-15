@@ -13,6 +13,10 @@ Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`
 
 ## Resolved
 
+- [2026-12-15] `genKit/src/flows/scanReceipt.flow.ts` — added two-step row-count prompt (`items_printed_count` == `items.length`), `temperature: 0`, and strict JSON parse with fence stripping.
+- [2026-12-15] `genKit/src/flows/scanReceipt.flow.ts` & `scan_models.dart` — separated fixed `system` prompt from bill image data and enforced schema whitelisting, typo mapping (`amout`/`marchant`/`catagory`), and length limits.
+- [2026-12-15] `scan_result_screen.dart` & `scan_service.dart` — verified plain-text display escaping (no HTML/markdown/WebView) and added SHA-256 `ScanImageCache` to avoid duplicate Gemini calls.
+- [2026-12-15] `test/scan_flow_test.dart` — added tests for row-count mismatch, typo keys, unknown-key dropping, prompt injection text, `<b>x</b>` plain-text rendering, parse-failure manual entry, and SHA-256 cache hit.
 - [2026-12-15] `feature/scan-rebuild` (Commit 2) — rebuilt 5-step scan flow (`/scan`, `/scan/review`, `/scan/reading`, `/scan/result`), `scanReceipt` Gemini 2.5 Flash-Lite callable (100/day + App Check), offline pending drafts, warranty/multi-page support, and parser-free unit/widget tests.
 - [2026-12-15] `feature/scan-rebuild` (Commit 1) — removed legacy OCR/parser/scan files, unused ML Kit packages, and scan debug/draft/cache code with `"Scan coming soon"` placeholder routes.
 - [2026-12-11] `app_constants.dart`, `cloud_functions_service.dart`, & `receipt_controller.dart` — added `kGeminiOnly = true` to send every scan directly to Gemini with ML Kit offline/failure fallback, SHA-256 cache, and 100/day testing limit.

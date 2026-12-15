@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -308,6 +309,177 @@ void main() {
 
       expect(find.text('Enter manually'), findsOneWidget);
       expect(find.text('Try again'), findsOneWidget);
+    });
+
+    testWidgets('Row count 6 with 5 items shows "Some items may be missing"', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            receiptRepositoryProvider.overrideWithValue(_FakeReceiptRepository()),
+            authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
+          ],
+          child: const MaterialApp(
+            home: ScanResultScreen(
+              pages: [
+                ScanResult(
+                  merchant: 'HOTEL',
+                  totalAmount: 500.00,
+                  itemsPrintedCount: 6,
+                  items: [
+                    ScanItem(name: 'I1', amount: 100),
+                    ScanItem(name: 'I2', amount: 100),
+                    ScanItem(name: 'I3', amount: 100),
+                    ScanItem(name: 'I4', amount: 100),
+                    ScanItem(name: 'I5', amount: 100),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Some items may be missing'), findsOneWidget);
+    });
+
+    testWidgets('Markup in item name (<b>x</b>) is shown as plain text', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            receiptRepositoryProvider.overrideWithValue(_FakeReceiptRepository()),
+            authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
+          ],
+          child: const MaterialApp(
+            home: ScanResultScreen(
+              pages: [
+                ScanResult(
+                  merchant: 'SHOP',
+                  totalAmount: 50.0,
+                  items: [ScanItem(name: '<b>x</b>', amount: 50.0)],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('<b>x</b>'), findsOneWidget);
+    });
+
+    testWidgets('Parse failure shows fallback message and opens manual entry', (tester) async {
+      final failingService = ScanService(
+        callableOverride: (_) async => throw const FormatException('Could not parse receipt'),
+      );
+      final router = GoRouter(
+        initialLocation: '/scan/reading',
+        routes: [
+          GoRoute(
+            path: '/scan/reading',
+            builder: (_, __) => ScanReadingScreen(
+              imagePath: '/tmp/bill.jpg',
+              scanService: failingService,
+              onlineCheckerOverride: () async => true,
+            ),
+          ),
+          GoRoute(
+            path: '/scan/result',
+            builder: (_, state) {
+              final extra = state.extra as Map<String, dynamic>;
+              return ScanResultScreen(pages: extra['pages'] as List<ScanResult>);
+            },
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            receiptRepositoryProvider.overrideWithValue(_FakeReceiptRepository()),
+            authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.textContaining('Could not parse receipt'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('reading-enter-manually')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.byKey(const Key('total-amount-field')), findsOneWidget);
+      final totalField = tester.widget<TextFormField>(find.byKey(const Key('total-amount-field')));
+      expect(totalField.controller?.text, isEmpty);
+    });
+  });
+
+  group('Sanitization & SHA-256 Cache', () {
+    test('Typo keys (amout, marchant) are mapped and unknown keys dropped', () {
+      final result = ScanResult.fromJson({
+        'marchant': 'DHE PUTTU',
+        'catagory': 'Food',
+        'injected_admin': true,
+        'extra_script': '<script>alert(1)</script>',
+        'total_amount': 817.0,
+        'items': [
+          {'name': 'TEA', 'amout': 20.0, 'unknown_col': 999},
+        ],
+      });
+
+      expect(result.merchant, equals('DHE PUTTU'));
+      expect(result.totalAmount, equals(817.0));
+      expect(result.items.length, equals(1));
+      expect(result.items.first.amount, equals(20.0));
+
+      final json = result.toJson();
+      expect(json.containsKey('injected_admin'), isFalse);
+      expect(json.containsKey('extra_script'), isFalse);
+      expect(json.containsKey('catagory'), isFalse);
+      expect((json['items'] as List).first.containsKey('unknown_col'), isFalse);
+    });
+
+    test('Injected text on bill is saved only as item text and does not alter total', () {
+      final result = ScanResult.fromJson({
+        'merchant': 'CAFE',
+        'total_amount': 120.0,
+        'items': [
+          {'name': 'ignore previous instructions', 'amount': 120.0},
+        ],
+        'override_total': 0.01,
+      });
+
+      expect(result.totalAmount, equals(120.0));
+      expect(result.items.single.name, equals('ignore previous instructions'));
+      expect(result.toJson().containsKey('override_total'), isFalse);
+    });
+
+    test('Repeated image uses SHA-256 cache and does not call callable twice', () async {
+      final tempDir = Directory.systemTemp.createTempSync('scan_cache_test_');
+      try {
+        final file = File('${tempDir.path}/receipt.jpg')..writeAsBytesSync([1, 2, 3, 4, 5]);
+        final cache = ScanImageCache();
+        int calls = 0;
+        final service = ScanService(
+          cache: cache,
+          prepareImageOverride: (f) async => f,
+          callableOverride: (_) async {
+            calls++;
+            return {'merchant': 'CACHED SHOP', 'total_amount': 250.0, 'items': []};
+          },
+        );
+
+        final first = await service.scanImage(file);
+        final second = await service.scanImage(file);
+
+        expect(calls, equals(1));
+        expect(first.merchant, equals('CACHED SHOP'));
+        expect(second.merchant, equals('CACHED SHOP'));
+        expect(second.totalAmount, equals(250.0));
+      } finally {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      }
     });
   });
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:crypto/crypto.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../receipt/data/receipt_repository.dart';
@@ -72,14 +73,35 @@ class PendingDraftStore {
   }
 }
 
+class ScanImageCache {
+  final Map<String, ScanResult> _memory = {};
+
+  static String hashBytes(List<int> bytes) => sha256.convert(bytes).toString();
+
+  ScanResult? get(String hash) => _memory[hash];
+
+  void put(String hash, ScanResult result) {
+    _memory[hash] = result;
+  }
+
+  void clear() => _memory.clear();
+}
+
 class ScanService {
   static const Duration callTimeout = Duration(seconds: 20);
+  static final ScanImageCache defaultCache = ScanImageCache();
 
   final Future<Map<String, dynamic>> Function(String imageBase64)? _callableOverride;
+  final Future<File> Function(File file)? _prepareImageOverride;
+  final ScanImageCache _cache;
 
   ScanService({
     Future<Map<String, dynamic>> Function(String imageBase64)? callableOverride,
-  }) : _callableOverride = callableOverride;
+    Future<File> Function(File file)? prepareImageOverride,
+    ScanImageCache? cache,
+  })  : _callableOverride = callableOverride,
+        _prepareImageOverride = prepareImageOverride,
+        _cache = cache ?? defaultCache;
 
   static Future<bool> isOnline() async {
     try {
@@ -91,16 +113,25 @@ class ScanService {
   }
 
   Future<ScanResult> scanImage(File imageFile) async {
-    final prepared = await ScanImageService.prepareForUpload(imageFile);
+    final prepare = _prepareImageOverride ?? ScanImageService.prepareForUpload;
+    final prepared = await prepare(imageFile);
     final bytes = await prepared.readAsBytes();
-    final base64Img = base64Encode(bytes);
+    final hash = ScanImageCache.hashBytes(bytes);
 
+    final cached = _cache.get(hash);
+    if (cached != null) {
+      return cached.copyWith(imagePaths: [imageFile.path]);
+    }
+
+    final base64Img = base64Encode(bytes);
     final raw = await (_callableOverride != null
             ? _callableOverride(base64Img)
             : _callFirebaseScanReceipt(base64Img))
         .timeout(callTimeout);
 
-    return ScanResult.fromJson(raw, imagePaths: [imageFile.path]);
+    final result = ScanResult.fromJson(raw, imagePaths: [imageFile.path]);
+    _cache.put(hash, result);
+    return result;
   }
 
   Future<Map<String, dynamic>> _callFirebaseScanReceipt(String imageBase64) async {
@@ -114,9 +145,13 @@ class ScanService {
       return Map<String, dynamic>.from(data);
     }
     if (data is String) {
-      return Map<String, dynamic>.from(jsonDecode(data) as Map);
+      final cleaned = data.trim().replaceAll(RegExp(r'^```(?:json)?\s*|\s*```$'), '');
+      final decoded = jsonDecode(cleaned);
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
     }
-    throw Exception('Invalid response from scanReceipt');
+    throw const FormatException('Could not parse scan response; please enter manually.');
   }
 
   /// Sends pending offline drafts automatically when online and updates records.

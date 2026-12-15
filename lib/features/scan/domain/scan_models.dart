@@ -57,12 +57,40 @@ class ScanItem {
     );
   }
 
-  factory ScanItem.fromJson(Map<String, dynamic> json) {
-    final qty = (json['quantity'] as num?)?.toInt() ?? 1;
-    final rate = (json['rate'] as num?)?.toDouble();
-    final amount = (json['amount'] as num?)?.toDouble();
+  static const int maxNameLength = 120;
+
+  static String? _trimText(dynamic value, int maxLen) {
+    if (value is! String) return null;
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return null;
+    return trimmed.length > maxLen ? trimmed.substring(0, maxLen) : trimmed;
+  }
+
+  static double? _toNum(dynamic value) {
+    if (value is num && value.isFinite) return value.toDouble();
+    if (value is String) {
+      return double.tryParse(value.replaceAll(',', '').trim());
+    }
+    return null;
+  }
+
+  static Map<String, dynamic> _remapTypos(Map<String, dynamic> raw) {
+    const typos = {'amout': 'amount', 'marchant': 'merchant', 'catagory': 'category'};
+    final out = <String, dynamic>{};
+    for (final entry in raw.entries) {
+      final key = typos[entry.key] ?? entry.key;
+      out.putIfAbsent(key, () => entry.value);
+    }
+    return out;
+  }
+
+  factory ScanItem.fromJson(Map<String, dynamic> raw) {
+    final json = _remapTypos(raw);
+    final qty = _toNum(json['quantity'])?.toInt() ?? 1;
+    final rate = _toNum(json['rate']);
+    final amount = _toNum(json['amount']);
     return ScanItem(
-      name: (json['name'] as String?)?.trim() ?? '',
+      name: _trimText(json['name'], maxNameLength) ?? '',
       quantity: qty > 0 ? qty : 1,
       rate: rate,
       amount: amount,
@@ -146,24 +174,44 @@ class ScanResult {
     );
   }
 
-  factory ScanResult.fromJson(Map<String, dynamic> json, {List<String> imagePaths = const []}) {
+  static const Set<String> allowedBillTypes = {
+    'restaurant',
+    'shop',
+    'gst_invoice',
+    'fuel',
+    'online_order',
+    'upi',
+    'warranty',
+    'other',
+  };
+
+  static String? _normalizeDate(dynamic value) {
+    final s = ScanItem._trimText(value, 32);
+    if (s == null) return null;
+    return RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(s) ? s : null;
+  }
+
+  factory ScanResult.fromJson(Map<String, dynamic> raw, {List<String> imagePaths = const []}) {
+    final json = ScanItem._remapTypos(raw);
+    final rawBillType = ScanItem._trimText(json['bill_type'], 32) ?? 'other';
+    final billType = allowedBillTypes.contains(rawBillType) ? rawBillType : 'other';
     final rawItems = json['items'] as List<dynamic>? ?? const [];
     return ScanResult(
-      billType: (json['bill_type'] as String?) ?? 'other',
-      merchant: json['merchant'] as String?,
-      billNo: json['bill_no'] as String?,
-      date: json['date'] as String?,
+      billType: billType,
+      merchant: ScanItem._trimText(json['merchant'], ScanItem.maxNameLength),
+      billNo: ScanItem._trimText(json['bill_no'], 64),
+      date: _normalizeDate(json['date']),
       items: rawItems
           .whereType<Map>()
           .map((m) => ScanItem.fromJson(Map<String, dynamic>.from(m)))
           .where((i) => i.name.isNotEmpty)
           .toList(),
-      tax: (json['tax'] as num?)?.toDouble(),
-      roundOff: (json['round_off'] as num?)?.toDouble(),
-      totalAmount: (json['total_amount'] as num?)?.toDouble(),
-      amountInWords: json['amount_in_words'] as String?,
-      itemsPrintedCount: (json['items_printed_count'] as num?)?.toInt(),
-      warrantyMonths: (json['warranty_months'] as num?)?.toInt(),
+      tax: ScanItem._toNum(json['tax']),
+      roundOff: ScanItem._toNum(json['round_off']),
+      totalAmount: ScanItem._toNum(json['total_amount']),
+      amountInWords: ScanItem._trimText(json['amount_in_words'], 200),
+      itemsPrintedCount: ScanItem._toNum(json['items_printed_count'])?.toInt(),
+      warrantyMonths: ScanItem._toNum(json['warranty_months'])?.toInt(),
       isOfflineDraft: json['is_offline_draft'] == true,
       isManualEntry: json['is_manual_entry'] == true,
       imagePaths: imagePaths,

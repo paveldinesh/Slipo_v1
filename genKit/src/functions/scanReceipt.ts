@@ -35,7 +35,14 @@ export const scanReceipt = onCall(
     }
 
     process.env.GEMINI_API_KEY = geminiApiKey.value();
-    return scanReceiptFlow({ imageBase64 });
+    try {
+      return await scanReceiptFlow({ imageBase64 });
+    } catch (err: any) {
+      throw new HttpsError(
+        'internal',
+        err?.message || 'Could not parse receipt; please enter manually.',
+      );
+    }
   },
 );
 
