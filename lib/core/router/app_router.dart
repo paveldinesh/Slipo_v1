@@ -3,13 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/auth/data/auth_repository.dart';
-import '../../features/receipt/domain/receipt_model.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/home/presentation/dashboard_screen.dart';
-import '../../features/receipt/presentation/scan_receipt_screen.dart';
-import '../../features/receipt/presentation/receipt_preview_screen.dart';
 import '../../features/receipt/presentation/receipt_details_screen.dart';
 import '../../features/warranty/presentation/warranty_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
@@ -167,24 +164,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/scan',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => ScanReceiptScreen(
-          startInGallery: state.uri.queryParameters['source'] == 'gallery',
+        builder: (context, state) => Scaffold(
+          appBar: AppBar(title: const Text('Scan')),
+          body: const Center(child: Text('Scan coming soon')),
         ),
       ),
       GoRoute(
         path: '/preview',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
-          return ReceiptPreviewScreen(
-            imagePath: extra?['imagePath'] as String?,
-            ocrText: extra?['ocrText'] as String?,
-            imagePaths: (extra?['imagePaths'] as List<dynamic>?)?.map((e) => e.toString()).toList(),
-            initialPaymentMethod: extra?['paymentMethod'] as String?,
-            parsedData: extra?['parsedData'] as Map<String, dynamic>?,
-            existingReceipt: extra?['receipt'] as ReceiptModel?,
-          );
-        },
+        builder: (context, state) => Scaffold(
+          appBar: AppBar(title: const Text('Preview')),
+          body: const Center(child: Text('Scan coming soon')),
+        ),
       ),
       GoRoute(
         path: '/receipt/:id',

@@ -1,34 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../app.dart';
 import '../../../theme/app_colors.dart';
 import '../../../core/constants/spacing.dart';
 
 final darkModeProvider = StateProvider<bool>((ref) => false);
 final notificationsProvider = StateProvider<bool>((ref) => true);
-
-final geminiDoubleCheckProvider = StateNotifierProvider<GeminiDoubleCheckNotifier, bool>((ref) {
-  return GeminiDoubleCheckNotifier();
-});
-
-class GeminiDoubleCheckNotifier extends StateNotifier<bool> {
-  GeminiDoubleCheckNotifier() : super(false) {
-    _load();
-  }
-
-  Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    state = prefs.getBool('use_gemini_double_check') ?? false;
-  }
-
-  Future<void> toggle(bool value) async {
-    state = value;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('use_gemini_double_check', value);
-  }
-}
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -65,17 +43,6 @@ class SettingsScreen extends ConsumerWidget {
               sub: 'Switch to dark theme',
               value: darkMode,
               onChanged: (v) => ref.read(themeModeProvider.notifier).toggle(v),
-              isDark: isDark,
-              cardBg: cardBg,
-              textPrimary: textPrimary,
-              textSec: textSec),
-            const SizedBox(height: spaceSm),
-            _ToggleTile(
-              icon: Icons.auto_awesome_outlined,
-              label: 'Use Gemini to double-check',
-              sub: 'May share receipt data with Google',
-              value: ref.watch(geminiDoubleCheckProvider),
-              onChanged: (v) => ref.read(geminiDoubleCheckProvider.notifier).toggle(v),
               isDark: isDark,
               cardBg: cardBg,
               textPrimary: textPrimary,

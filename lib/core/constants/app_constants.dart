@@ -1,6 +1,3 @@
-const bool kGeminiOnly = true;
-const int kDailyGeminiLimit = 100;
-
 class AppConstants {
   static const String appName = 'Slipo';
   static const String currencyRupee = '₹';
