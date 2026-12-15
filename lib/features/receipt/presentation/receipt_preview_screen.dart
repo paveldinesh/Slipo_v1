@@ -320,12 +320,11 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                           ),
                       decoration: InputDecoration(
                         prefixText: '${AppConstants.currencyRupee} ',
-                        hintText: totalMissing
+                        hintText: '0.00',
+                        helperText: totalMissing
                             ? 'Total not found, scan the bottom of the bill'
-                            : '0.00',
-                        hintStyle: totalMissing
-                            ? const TextStyle(color: AppColors.warning, fontSize: 13)
                             : null,
+                        helperStyle: const TextStyle(color: AppColors.warning),
                         border: InputBorder.none,
                       ),
                     ),
