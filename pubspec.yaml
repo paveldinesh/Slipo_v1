@@ -11,6 +11,7 @@ dependencies:
   flutter:
     sdk: flutter
   camera: ^0.11.0+1
+  receipt_recognition: ^0.2.9
 
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^2.5.1
