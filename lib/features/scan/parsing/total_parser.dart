@@ -68,7 +68,7 @@ class TotalParser {
     caseSensitive: false,
   );
 
-  static final _numberPattern = RegExp(r'(\d{1,3}(?:,\d{2,3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)');
+  static final _numberPattern = RegExp(r'(\d{1,3}(?:,\d{2,3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)');
 
   static const Map<String, ({String name, String category})> _storeLookup = {
     'starbucks': (name: 'STARBUCKS', category: 'Food'),
