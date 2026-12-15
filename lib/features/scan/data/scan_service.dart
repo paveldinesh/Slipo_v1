@@ -93,14 +93,17 @@ class ScanService {
 
   final Future<Map<String, dynamic>> Function(String imageBase64)? _callableOverride;
   final Future<File> Function(File file)? _prepareImageOverride;
+  final Future<List<int>> Function(File file)? _readBytesOverride;
   final ScanImageCache _cache;
 
   ScanService({
     Future<Map<String, dynamic>> Function(String imageBase64)? callableOverride,
     Future<File> Function(File file)? prepareImageOverride,
+    Future<List<int>> Function(File file)? readBytesOverride,
     ScanImageCache? cache,
   })  : _callableOverride = callableOverride,
         _prepareImageOverride = prepareImageOverride,
+        _readBytesOverride = readBytesOverride,
         _cache = cache ?? defaultCache;
 
   static Future<bool> isOnline() async {
@@ -115,7 +118,9 @@ class ScanService {
   Future<ScanResult> scanImage(File imageFile) async {
     final prepare = _prepareImageOverride ?? ScanImageService.prepareForUpload;
     final prepared = await prepare(imageFile);
-    final bytes = await prepared.readAsBytes();
+    final bytes = _readBytesOverride != null
+        ? await _readBytesOverride(prepared)
+        : await prepared.readAsBytes();
     final hash = ScanImageCache.hashBytes(bytes);
 
     final cached = _cache.get(hash);
