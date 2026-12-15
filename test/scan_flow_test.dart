@@ -367,51 +367,58 @@ void main() {
     });
 
     testWidgets('Parse failure shows fallback message and opens manual entry', (tester) async {
-      final failingService = ScanService(
-        callableOverride: (_) async => throw const FormatException('Could not parse receipt'),
-      );
-      final router = GoRouter(
-        initialLocation: '/scan/reading',
-        routes: [
-          GoRoute(
-            path: '/scan/reading',
-            builder: (_, __) => ScanReadingScreen(
-              imagePath: '/tmp/bill.jpg',
-              scanService: failingService,
-              onlineCheckerOverride: () async => true,
+      final tempDir = Directory.systemTemp.createTempSync('parse_fail_test_');
+      try {
+        final file = File('${tempDir.path}/bill.jpg')..writeAsBytesSync([1, 2, 3]);
+        final failingService = ScanService(
+          prepareImageOverride: (f) async => f,
+          callableOverride: (_) async => throw const FormatException('Could not parse receipt'),
+        );
+        final router = GoRouter(
+          initialLocation: '/scan/reading',
+          routes: [
+            GoRoute(
+              path: '/scan/reading',
+              builder: (_, __) => ScanReadingScreen(
+                imagePath: file.path,
+                scanService: failingService,
+                onlineCheckerOverride: () async => true,
+              ),
             ),
-          ),
-          GoRoute(
-            path: '/scan/result',
-            builder: (_, state) {
-              final extra = state.extra as Map<String, dynamic>;
-              return ScanResultScreen(pages: extra['pages'] as List<ScanResult>);
-            },
-          ),
-        ],
-      );
-
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            receiptRepositoryProvider.overrideWithValue(_FakeReceiptRepository()),
-            authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
+            GoRoute(
+              path: '/scan/result',
+              builder: (_, state) {
+                final extra = state.extra as Map<String, dynamic>;
+                return ScanResultScreen(pages: extra['pages'] as List<ScanResult>);
+              },
+            ),
           ],
-          child: MaterialApp.router(routerConfig: router),
-        ),
-      );
+        );
 
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              receiptRepositoryProvider.overrideWithValue(_FakeReceiptRepository()),
+              authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
+            ],
+            child: MaterialApp.router(routerConfig: router),
+          ),
+        );
 
-      expect(find.textContaining('Could not parse receipt'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('reading-enter-manually')));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 350));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.byKey(const Key('total-amount-field')), findsOneWidget);
-      final totalField = tester.widget<TextFormField>(find.byKey(const Key('total-amount-field')));
-      expect(totalField.controller?.text, isEmpty);
+        expect(find.textContaining('Could not parse receipt'), findsOneWidget);
+        await tester.tap(find.byKey(const Key('reading-enter-manually')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 350));
+
+        expect(find.byKey(const Key('total-amount-field')), findsOneWidget);
+        final totalField = tester.widget<TextFormField>(find.byKey(const Key('total-amount-field')));
+        expect(totalField.controller?.text, isEmpty);
+      } finally {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      }
     });
   });
 
