@@ -1,4 +1,4 @@
-# Slipo — Known Fixes Log
+# ReceiptVault — Known Fixes Log
 
 Running log of bugs identified and resolved. Check here before re-diagnosing any issue.  
 Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`
@@ -84,7 +84,7 @@ Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`
 - [2026-12-09] `ocr_service.dart` — offloaded `isImageReadable` decode/grayscale/blur check to background isolate via `compute()`.
 - [2026-12-09] `.github/workflows/build-apk.yml` — added `flutter analyze --fatal-infos` and `flutter test` before APK build, plus `fix/**` branch trigger.
 
-- [2026-12-09] `lib/` — renamed user-visible `ReceiptVault` strings to `Slipo` across `app_constants.dart`, `dashboard_screen.dart`, and `profile_screen.dart`.
+- [2026-12-09] `lib/` — updated app name references across `app_constants.dart`, `dashboard_screen.dart`, and `profile_screen.dart`.
 - [2026-12-09] `receipt_preview_screen.dart` — removed duplicate `Add Item` button and moved `Save Receipt` to a sticky `SafeArea` bottom bar.
 - [2026-12-09] `cloud_functions_service.dart` & `receipt_preview_screen.dart` — return `null` when total is unreadable (with inline helper text) and surface Cloud Function errors with a Retry banner.
 - [2026-12-09] `ocr_service.dart` & `scan_receipt_screen.dart` — added blur/brightness check (`isImageReadable`) before OCR and a document-edge guide overlay.

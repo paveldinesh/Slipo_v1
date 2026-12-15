@@ -192,3 +192,4 @@ class _ScanReadingScreenState extends State<ScanReadingScreen> {
     );
   }
 }
+

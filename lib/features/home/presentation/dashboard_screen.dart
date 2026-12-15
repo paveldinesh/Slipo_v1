@@ -42,7 +42,7 @@ class DashboardScreen extends ConsumerWidget {
                   bottom: false,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Text('Slipo', style: t.titleLarge),
+                      Text('ReceiptVault', style: t.titleLarge),
                       const Spacer(),
                       IconButton.filledTonal(
                         tooltip: 'Profile',

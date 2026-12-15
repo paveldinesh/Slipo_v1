@@ -23,7 +23,7 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.get('/health', (_req: Request, res: Response) => {
   res.json({
     status: 'ok',
-    service: 'Slipo Genkit Server',
+    service: 'ReceiptVault Genkit Server',
     timestamp: new Date().toISOString(),
   });
 });
@@ -50,5 +50,5 @@ app.post(
 );
 
 app.listen(PORT, () => {
-  console.log(`Slipo Genkit Server running on port ${PORT}`);
+  console.log(`ReceiptVault Genkit Server running on port ${PORT}`);
 });

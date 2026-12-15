@@ -86,3 +86,4 @@ export const scanReceiptFlow = ai.defineFlow(
     return output;
   },
 );
+

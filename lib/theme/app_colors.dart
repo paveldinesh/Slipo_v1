@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// AppColors — Reference-matched palette: light gray bg, forest/emerald green primary.
 /// Matches the dashboard reference: #F0F0F0 page, white cards, #1B6B47 green hero.
 class AppColors {
-  // ── Slipo Brand Guideline v1.0 Official Tokens ─────────────────────────────
+  // ── ReceiptVault Brand Guideline v1.0 Official Tokens ─────────────────────────────
   /// Core brand black (#121318) — primary logo color, primary buttons, high-contrast text
   static const Color obsidianBlack = Color(0xFF121318);
   /// Pressed/active button states (#0F1015), deepest dark surface

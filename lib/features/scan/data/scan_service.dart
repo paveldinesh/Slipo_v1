@@ -37,7 +37,7 @@ class DailyScanLimit {
 }
 
 class PendingDraftStore {
-  static const _key = 'slipo_pending_scan_drafts_v1';
+  static const _key = 'receiptvault_pending_scan_drafts_v1';
 
   static Future<List<Map<String, dynamic>>> loadAll() async {
     final prefs = await SharedPreferences.getInstance();

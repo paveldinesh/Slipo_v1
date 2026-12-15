@@ -38,3 +38,4 @@ export const scanReceipt = onCall(
     return scanReceiptFlow({ imageBase64 });
   },
 );
+

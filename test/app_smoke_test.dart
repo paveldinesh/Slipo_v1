@@ -4,7 +4,7 @@ import 'package:receiptvault_flutter/features/receipt/domain/line_item_model.dar
 
 void main() {
   test('AppConstants and LineItemModel smoke test', () {
-    expect(AppConstants.appName, equals('Slipo'));
+    expect(AppConstants.appName, equals('ReceiptVault'));
     const item = LineItemModel(name: 'Coffee', quantity: 1, rate: 50.0, amount: 50.0);
     expect(item.toProductMap()['price'], equals(50.0));
   });

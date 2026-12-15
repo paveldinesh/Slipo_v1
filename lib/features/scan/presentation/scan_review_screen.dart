@@ -166,3 +166,4 @@ class _ScanReviewPhotoScreenState extends State<ScanReviewPhotoScreen> {
     );
   }
 }
+

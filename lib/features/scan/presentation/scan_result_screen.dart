@@ -488,3 +488,4 @@ class _ScanResultScreenState extends ConsumerState<ScanResultScreen> {
     );
   }
 }
+

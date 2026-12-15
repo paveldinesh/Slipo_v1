@@ -462,3 +462,4 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> with WidgetsBinding
     );
   }
 }
+

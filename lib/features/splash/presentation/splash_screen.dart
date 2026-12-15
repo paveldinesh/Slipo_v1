@@ -87,7 +87,7 @@ class _SplashScreenState extends State<SplashScreen> {
               fit: BoxFit.contain),
             const SizedBox(height: spaceLg),
             Text(
-              'Slipo',
+              'ReceiptVault',
               style: textTheme.displayLarge?.copyWith(
                 color: Colors.black)),
             const SizedBox(height: spaceSm),
