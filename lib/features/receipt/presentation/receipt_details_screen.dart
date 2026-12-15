@@ -140,18 +140,6 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
           bottom: MediaQuery.of(context).padding.bottom + spaceSm),
         child: Row(
           children: [
-            // Share as PDF
-            Expanded(
-              child: _ActionButton(
-                icon: Icons.picture_as_pdf_outlined,
-                label: 'Share PDF',
-                color: AppColors.primary,
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('PDF export coming soon'), duration: Duration(seconds: 2)));
-                })),
-            // Edit
             Expanded(
               child: _ActionButton(
                 icon: Icons.edit_outlined,
@@ -162,22 +150,16 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                   context.push('/preview', extra: {
                     'receipt': receipt,
                     'imagePath': receipt.imageUrl,
-                    'ocrText': receipt.ocrText,
                   });
                 })),
-            // Favorite
             Expanded(
               child: _ActionButton(
-                icon: _isFavorited ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                label: 'Favorite',
-                color: _isFavorited ? AppColors.error : textPrimary,
+                icon: Icons.camera_alt_outlined,
+                label: 'Retake',
+                color: AppColors.primary,
                 onTap: () {
                   HapticFeedback.lightImpact();
-                  setState(() => _isFavorited = !_isFavorited);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(_isFavorited ? 'Added to favorites' : 'Removed from favorites'),
-                      duration: const Duration(seconds: 1)));
+                  context.push('/scan');
                 })),
           ])),
       body: SingleChildScrollView(

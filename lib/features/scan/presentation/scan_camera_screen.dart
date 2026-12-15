@@ -39,6 +39,8 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> with WidgetsBinding
   bool _isCameraInitialized = false;
   bool _isCapturing = false;
   bool _isFlashOn = false;
+  bool _showCaptureFlash = false;
+  String? _liveHint;
   late List<ScanResult> _pages;
 
   @override
@@ -130,7 +132,13 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> with WidgetsBinding
 
   Future<void> _capturePhoto() async {
     if (_isCapturing) return;
-    setState(() => _isCapturing = true);
+    setState(() {
+      _isCapturing = true;
+      _showCaptureFlash = true;
+    });
+    Future.delayed(const Duration(milliseconds: 120), () {
+      if (mounted) setState(() => _showCaptureFlash = false);
+    });
     try {
       String? path;
       if (widget.onCaptureOverride != null) {
@@ -326,7 +334,7 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> with WidgetsBinding
                     : const ColoredBox(color: Colors.black),
               ),
 
-              // ── Centred Rounded Bill Guide Frame ──────────────────────
+              // ── Centred Rounded Bill Guide Frame + Corner Marks ────────
               Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -343,17 +351,45 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> with WidgetsBinding
                       ),
                     ),
                     const SizedBox(height: spaceMd),
-                    Container(
+                    SizedBox(
                       width: 280,
                       height: 400,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.white70, width: 2),
+                      child: CustomPaint(
+                        painter: _GuideFramePainter(),
                       ),
                     ),
                   ],
                 ),
               ),
+
+              // ── Live Hint Pill Above Bottom Bar ────────────────────────
+              if (_liveHint != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 112,
+                  child: Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: Colors.black87,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        _liveHint!,
+                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                ),
+
+              // ── White Flash Overlay on Capture ─────────────────────────
+              if (_showCaptureFlash)
+                const Positioned.fill(
+                  child: IgnorePointer(
+                    child: ColoredBox(color: Colors.white54),
+                  ),
+                ),
 
               // ── Top Bar: Back (left), Pages chip, Flash (right) ───────
               Positioned(
@@ -461,5 +497,40 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> with WidgetsBinding
       ),
     );
   }
+}
+
+class _GuideFramePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(20));
+    final borderPaint = Paint()
+      ..color = Colors.white54
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    canvas.drawRRect(rrect, borderPaint);
+
+    final cornerPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round;
+    const len = 24.0;
+    // Top-left
+    canvas.drawLine(const Offset(0, len), Offset.zero, cornerPaint);
+    canvas.drawLine(Offset.zero, const Offset(len, 0), cornerPaint);
+    // Top-right
+    canvas.drawLine(Offset(size.width - len, 0), Offset(size.width, 0), cornerPaint);
+    canvas.drawLine(Offset(size.width, 0), Offset(size.width, len), cornerPaint);
+    // Bottom-left
+    canvas.drawLine(Offset(0, size.height - len), Offset(0, size.height), cornerPaint);
+    canvas.drawLine(Offset(0, size.height), Offset(len, size.height), cornerPaint);
+    // Bottom-right
+    canvas.drawLine(Offset(size.width - len, size.height), Offset(size.width, size.height), cornerPaint);
+    canvas.drawLine(Offset(size.width, size.height - len), Offset(size.width, size.height), cornerPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 

@@ -8,6 +8,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/spacing.dart';
 import '../../../theme/app_colors.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../home/presentation/dashboard_controller.dart';
 import '../../receipt/data/receipt_repository.dart';
 import '../../receipt/domain/receipt_model.dart';
 import '../../scan/parsing/total_parser.dart';
@@ -16,12 +17,14 @@ class ReceiptPreviewScreen extends ConsumerStatefulWidget {
   final String? imagePath;
   final ParsedBill? parsedBill;
   final bool isManualEntry;
+  final ReceiptModel? existingReceipt;
 
   const ReceiptPreviewScreen({
     super.key,
     this.imagePath,
     this.parsedBill,
     this.isManualEntry = false,
+    this.existingReceipt,
   });
 
   @override
@@ -41,28 +44,58 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
   @override
   void initState() {
     super.initState();
+    final existing = widget.existingReceipt;
     final bill = widget.parsedBill;
-    _totalCtrl = TextEditingController(
-      text: (bill?.total != null && bill!.total! > 0) ? bill.total!.toStringAsFixed(2) : '',
-    );
-    _storeCtrl = TextEditingController(text: bill?.store ?? '');
-    _category = TotalParser.categories.contains(bill?.category) ? bill!.category : 'Other';
 
-    if (bill?.date != null) {
-      _selectedDate = bill!.date!;
+    if (existing != null) {
+      _totalCtrl = TextEditingController(
+        text: existing.totalAmount > 0 ? existing.totalAmount.toStringAsFixed(2) : '',
+      );
+      _storeCtrl = TextEditingController(text: existing.merchant);
+      _category = TotalParser.categories.contains(existing.category) ? existing.category : 'Other';
+      _selectedDate = existing.purchaseDate;
       _hasConfirmedDate = true;
       _dateCtrl = TextEditingController(text: DateFormat('dd/MM/yyyy').format(_selectedDate));
-    } else if (widget.isManualEntry) {
-      _selectedDate = DateTime.now();
-      _hasConfirmedDate = true;
-      _dateCtrl = TextEditingController(text: DateFormat('dd/MM/yyyy').format(_selectedDate));
+      _saveAsWarranty = (existing.warrantyMonths ?? 0) > 0 && existing.totalAmount <= 0;
     } else {
-      _dateCtrl = TextEditingController();
+      _totalCtrl = TextEditingController(
+        text: (bill?.total != null && bill!.total! > 0) ? bill.total!.toStringAsFixed(2) : '',
+      );
+      _storeCtrl = TextEditingController(text: bill?.store ?? '');
+      _category = TotalParser.categories.contains(bill?.category) ? bill!.category : 'Other';
+
+      if (bill?.date != null) {
+        _selectedDate = bill!.date!;
+        _hasConfirmedDate = true;
+        _dateCtrl = TextEditingController(text: DateFormat('dd/MM/yyyy').format(_selectedDate));
+      } else {
+        _selectedDate = DateTime.now();
+        _hasConfirmedDate = true;
+        _dateCtrl = TextEditingController(text: DateFormat('dd/MM/yyyy').format(_selectedDate));
+      }
     }
+
+    _totalCtrl.addListener(_onFieldChanged);
+    _storeCtrl.addListener(_onFieldChanged);
+  }
+
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _canSave {
+    if (_isSaving) return false;
+    final storeOk = _storeCtrl.text.trim().isNotEmpty;
+    if (!storeOk) return false;
+    if (_saveAsWarranty) return true;
+    final total = double.tryParse(_totalCtrl.text.trim());
+    return total != null && total > 0;
   }
 
   @override
   void dispose() {
+    _totalCtrl.removeListener(_onFieldChanged);
+    _storeCtrl.removeListener(_onFieldChanged);
     _totalCtrl.dispose();
     _storeCtrl.dispose();
     _dateCtrl.dispose();
@@ -164,13 +197,27 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
         userId: userId,
       );
 
-      await repo.addReceipt(receipt);
+      if (widget.existingReceipt != null) {
+        final updated = widget.existingReceipt!.copyWith(
+          merchant: store,
+          category: _saveAsWarranty ? 'Electronics' : _category,
+          purchaseDate: _hasConfirmedDate ? _selectedDate : now,
+          subtotal: total,
+          totalAmount: total,
+          imageUrl: widget.imagePath ?? widget.existingReceipt!.imageUrl,
+          warrantyMonths: _saveAsWarranty ? (widget.existingReceipt!.warrantyMonths ?? 12) : null,
+          updatedAt: now,
+        );
+        await repo.updateReceipt(updated);
+      } else {
+        await repo.addReceipt(receipt);
+      }
+      ref.invalidate(dashboardReceiptsProvider);
       if (!mounted) return;
-      final needsReview = !_saveAsWarranty && total <= 0;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(needsReview ? 'Saved (needs review)' : 'Receipt saved'),
-          backgroundColor: needsReview ? AppColors.warning : AppColors.success,
+        const SnackBar(
+          content: Text('Receipt saved'),
+          backgroundColor: AppColors.success,
         ),
       );
       context.go('/home');
@@ -220,7 +267,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
             height: 50,
             child: FilledButton(
               key: const Key('save-receipt-button'),
-              onPressed: _isSaving ? null : _saveReceipt,
+              onPressed: _canSave ? _saveReceipt : null,
               child: const Text('Save receipt'),
             ),
           ),

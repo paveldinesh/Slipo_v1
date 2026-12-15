@@ -1,13 +1,18 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:receiptvault_flutter/core/widgets/bottom_nav_bar.dart';
 import 'package:receiptvault_flutter/features/analytics/presentation/expense_overview_screen.dart';
 import 'package:receiptvault_flutter/features/auth/data/auth_repository.dart';
 import 'package:receiptvault_flutter/features/auth/domain/user_model.dart';
+import 'package:receiptvault_flutter/features/home/presentation/dashboard_controller.dart';
 import 'package:receiptvault_flutter/features/receipt/data/receipt_repository.dart';
 import 'package:receiptvault_flutter/features/receipt/domain/receipt_model.dart';
 import 'package:receiptvault_flutter/features/receipt/presentation/receipt_preview_screen.dart';
 import 'package:receiptvault_flutter/features/scan/parsing/total_parser.dart';
+import 'package:receiptvault_flutter/features/scan/presentation/scan_reading_screen.dart';
 
 class _FakeReceiptRepository implements ReceiptRepository {
   @override
@@ -105,6 +110,45 @@ void main() {
       expect(TotalParser.assignCategory('SHELL STATION', const []), equals('Travel'));
       expect(TotalParser.assignCategory('RANDOM VENDOR', const []), equals('Other'));
     });
+
+    test('Round Off -0.42 and Total Tax 38.92 are skipped', () {
+      expect(
+        TotalParser.parseTotal(['Total 500.00', 'Round Off -0.42', 'Total Tax 38.92']),
+        equals(500.00),
+      );
+      expect(TotalParser.parseTotal(['Round Off -0.42', 'Total Tax 38.92']), isNull);
+    });
+  });
+
+  group('Home totals', () {
+    test('two receipts in current month (100 and 50) show 150, last month excluded', () {
+      final now = DateTime(2026, 12, 15);
+      ReceiptModel make(double amt, DateTime date) => ReceiptModel(
+            id: '$amt${date.month}',
+            merchant: 'M',
+            category: 'Food',
+            purchaseDate: date,
+            currency: '₹',
+            subtotal: amt,
+            tax: 0,
+            totalAmount: amt,
+            paymentMethod: 'UPI',
+            invoiceNumber: '',
+            products: const [],
+            createdAt: now,
+            updatedAt: now,
+            userId: 'u1',
+          );
+
+      final totals = computeHomeTotals([
+        make(100, DateTime(2026, 12, 1)),
+        make(50, DateTime(2026, 12, 10)),
+        make(300, DateTime(2026, 11, 20)),
+      ], now: now);
+
+      expect(totals.monthTotal, equals(150.0));
+      expect(totals.yearTotal, equals(450.0));
+    });
   });
 
   group('Expense Overview', () {
@@ -168,6 +212,92 @@ void main() {
       expect(find.textContaining('Total not found'), findsOneWidget);
       final totalField = tester.widget<TextFormField>(find.byKey(const Key('total-amount-field')));
       expect(totalField.controller?.text, isEmpty);
+    });
+
+    testWidgets('editing name enables Save and tapping Save leaves the screen', (tester) async {
+      final router = GoRouter(
+        initialLocation: '/preview',
+        routes: [
+          GoRoute(path: '/home', builder: (_, __) => const Scaffold(body: Text('Home'))),
+          GoRoute(
+            path: '/preview',
+            builder: (_, __) => const ReceiptPreviewScreen(
+              parsedBill: ParsedBill(total: 250.0, store: '', category: 'Food'),
+            ),
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            receiptRepositoryProvider.overrideWithValue(_FakeReceiptRepository()),
+            authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+
+      expect(
+        tester.widget<FilledButton>(find.byKey(const Key('save-receipt-button'))).onPressed,
+        isNull,
+      );
+
+      await tester.enterText(find.byKey(const Key('store-field')), 'DHE PUTTU');
+      await tester.pump();
+
+      expect(
+        tester.widget<FilledButton>(find.byKey(const Key('save-receipt-button'))).onPressed,
+        isNotNull,
+      );
+
+      await tester.tap(find.byKey(const Key('save-receipt-button')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
+
+      expect(find.text('Home'), findsOneWidget);
+    });
+
+    testWidgets('Nav bar has no text labels', (tester) async {
+      final router = GoRouter(
+        initialLocation: '/home',
+        routes: [
+          ShellRoute(
+            builder: (_, __, child) => MainShell(child: child),
+            routes: [
+              GoRoute(path: '/home', builder: (_, __) => const SizedBox()),
+              GoRoute(path: '/analytics', builder: (_, __) => const SizedBox()),
+              GoRoute(path: '/search', builder: (_, __) => const SizedBox()),
+              GoRoute(path: '/warranty', builder: (_, __) => const SizedBox()),
+            ],
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      expect(find.text('Home'), findsNothing);
+      expect(find.text('Stats'), findsNothing);
+      expect(find.text('Search'), findsNothing);
+      expect(find.text('Warranty'), findsNothing);
+    });
+
+    testWidgets('Reading timeout shows Retake and Enter manually', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ScanReadingScreen(
+            imagePath: '/tmp/bill.jpg',
+            parserOverride: (_) => Completer<ParsedBill>().future,
+            timeoutDuration: const Duration(milliseconds: 50),
+          ),
+        ),
+      );
+
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(find.text("Couldn't read the bill"), findsOneWidget);
+      expect(find.text('Retake'), findsOneWidget);
+      expect(find.text('Enter manually'), findsOneWidget);
     });
   });
 }

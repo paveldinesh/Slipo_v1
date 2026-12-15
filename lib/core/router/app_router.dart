@@ -7,6 +7,7 @@ import '../../features/splash/presentation/splash_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/home/presentation/dashboard_screen.dart';
+import '../../features/receipt/domain/receipt_model.dart';
 import '../../features/receipt/presentation/receipt_details_screen.dart';
 import '../../features/receipt/presentation/receipt_preview_screen.dart';
 import '../../features/scan/parsing/total_parser.dart';
@@ -202,10 +203,24 @@ final routerProvider = Provider<GoRouter>((ref) {
                 imagePath: extra['imagePath'] as String?,
                 parsedBill: extra['parsedBill'] as ParsedBill?,
                 isManualEntry: extra['isManualEntry'] == true,
+                existingReceipt: extra['receipt'] as ReceiptModel?,
               );
             },
           ),
         ],
+      ),
+      GoRoute(
+        path: '/preview',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? const {};
+          return ReceiptPreviewScreen(
+            imagePath: extra['imagePath'] as String?,
+            parsedBill: extra['parsedBill'] as ParsedBill?,
+            isManualEntry: extra['isManualEntry'] == true,
+            existingReceipt: extra['receipt'] as ReceiptModel?,
+          );
+        },
       ),
       GoRoute(
         path: '/receipt/:id',

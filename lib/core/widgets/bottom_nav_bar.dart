@@ -25,25 +25,10 @@ class MainShell extends StatelessWidget {
                 borderRadius: BorderRadius.circular(24),
                 color: active ? Colors.white.withValues(alpha: 0.14) : Colors.transparent,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    icon,
-                    size: 24,
-                    color: active ? Colors.white : AppColors.navBarInactiveIcon,
-                  ),
-                  if (active) ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      label,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
-                  ],
-                ],
+              child: Icon(
+                icon,
+                size: 24,
+                color: active ? Colors.white : AppColors.navBarInactiveIcon,
               ),
             ),
           ),

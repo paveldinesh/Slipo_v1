@@ -51,9 +51,28 @@ class DashboardScreen extends ConsumerWidget {
                       ),
                     ]),
                     const SizedBox(height: 24),
-                    Text('Spent in ${DateFormat('MMMM').format(DateTime.now())}', style: t.bodyMedium),
-                    const SizedBox(height: 8),
-                    AmountText(s.totalSpendMonth, style: t.displayLarge!),
+                    InkWell(
+                      onTap: () => context.go('/analytics'),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Spent in ${DateFormat('MMMM').format(DateTime.now())}', style: t.bodyMedium),
+                          const SizedBox(height: 8),
+                          if (s.totalSpendMonth > 0)
+                            AmountText(s.totalSpendMonth, style: t.displayLarge!)
+                          else
+                            Text('No total yet', style: t.displayLarge),
+                          const SizedBox(height: 4),
+                          Text(
+                            s.totalSpendYear > 0
+                                ? 'This year: ₹${s.totalSpendYear.toStringAsFixed(0)}'
+                                : 'No total yet',
+                            style: t.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 24),
                     Row(children: [
                       _Stat('Receipts', '${s.totalCount}', () => context.go('/search')),
@@ -73,7 +92,7 @@ class DashboardScreen extends ConsumerWidget {
                 child: Row(children: [
                   _Pill(Icons.upload_rounded, 'Upload', () => context.push('/scan?source=gallery')),
                   const SizedBox(width: 8),
-                  _Pill(Icons.edit_outlined, 'Manual', () => context.push('/preview')),
+                  _Pill(Icons.edit_outlined, 'Manual', () => context.push('/preview', extra: {'isManualEntry': true})),
                   const SizedBox(width: 8),
                   _Pill(Icons.bar_chart_rounded, 'Stats', () => context.go('/analytics')),
                 ]),

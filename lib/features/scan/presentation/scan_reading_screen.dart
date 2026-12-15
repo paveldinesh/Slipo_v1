@@ -10,39 +10,68 @@ import '../parsing/total_parser.dart';
 class ScanReadingScreen extends StatefulWidget {
   final String imagePath;
   final Future<ParsedBill> Function(File file)? parserOverride;
+  final Duration timeoutDuration;
 
   const ScanReadingScreen({
     super.key,
     required this.imagePath,
     this.parserOverride,
+    this.timeoutDuration = const Duration(seconds: 15),
   });
 
   @override
   State<ScanReadingScreen> createState() => _ScanReadingScreenState();
 }
 
-class _ScanReadingScreenState extends State<ScanReadingScreen> {
-  bool _failed = false;
+class _ScanReadingScreenState extends State<ScanReadingScreen>
+    with SingleTickerProviderStateMixin {
+  static const List<String> _steps = [
+    'Finding the total…',
+    'Reading the store…',
+    'Checking the date…',
+  ];
+
+  late final AnimationController _scanAnim;
+  Timer? _stepTimer;
+  int _stepIndex = 0;
+  bool _timedOutOrFailed = false;
   bool _cancelled = false;
-  String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
+    _scanAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1600),
+    )..repeat(reverse: true);
+
+    _stepTimer = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (mounted && !_timedOutOrFailed) {
+        setState(() => _stepIndex = (_stepIndex + 1) % _steps.length);
+      }
+    });
+
     WidgetsBinding.instance.addPostFrameCallback((_) => _startReading());
+  }
+
+  @override
+  void dispose() {
+    _stepTimer?.cancel();
+    _scanAnim.dispose();
+    super.dispose();
   }
 
   Future<void> _startReading() async {
     if (!mounted) return;
     setState(() {
-      _failed = false;
+      _timedOutOrFailed = false;
       _cancelled = false;
-      _errorMessage = null;
+      _stepIndex = 0;
     });
 
     try {
       final parse = widget.parserOverride ?? ScanImageService.recognizeAndParse;
-      final bill = await parse(File(widget.imagePath));
+      final bill = await parse(File(widget.imagePath)).timeout(widget.timeoutDuration);
       if (!mounted || _cancelled) return;
       context.pushReplacement(
         '/scan/result',
@@ -52,12 +81,9 @@ class _ScanReadingScreenState extends State<ScanReadingScreen> {
           'isManualEntry': false,
         },
       );
-    } catch (e) {
+    } catch (_) {
       if (!mounted || _cancelled) return;
-      setState(() {
-        _failed = true;
-        _errorMessage = e.toString().replaceFirst('Exception: ', '');
-      });
+      setState(() => _timedOutOrFailed = true);
     }
   }
 
@@ -76,7 +102,6 @@ class _ScanReadingScreenState extends State<ScanReadingScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark ? AppColors.bgDark : AppColors.bgLight;
     final textPrimary = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
-    final textSec = isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
 
     return Scaffold(
       backgroundColor: bg,
@@ -85,57 +110,67 @@ class _ScanReadingScreenState extends State<ScanReadingScreen> {
           padding: const EdgeInsets.all(spaceLg),
           child: Column(
             children: [
-              const SizedBox(height: spaceMd),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  height: 120,
-                  width: 90,
-                  child: Image.file(
-                    File(widget.imagePath),
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      color: isDark ? AppColors.surfaceDark : AppColors.surfaceVariantLight,
-                      child: const Icon(Icons.receipt_long_outlined),
-                    ),
+              const Spacer(),
+              // ── Photo at centre with moving scan line ──────────────────
+              SizedBox(
+                width: 220,
+                height: 280,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Image.file(
+                        File(widget.imagePath),
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          color: isDark ? AppColors.surfaceDark : AppColors.surfaceVariantLight,
+                          child: const Icon(Icons.receipt_long_outlined, size: 56),
+                        ),
+                      ),
+                      if (!_timedOutOrFailed)
+                        AnimatedBuilder(
+                          animation: _scanAnim,
+                          builder: (_, __) {
+                            return Align(
+                              alignment: Alignment(0, _scanAnim.value * 2 - 1),
+                              child: Container(
+                                height: 3,
+                                width: double.infinity,
+                                color: AppColors.primary,
+                              ),
+                            );
+                          },
+                        ),
+                    ],
                   ),
                 ),
               ),
-              const Spacer(),
-              if (!_failed) ...[
-                const CircularProgressIndicator(color: AppColors.primary),
-                const SizedBox(height: spaceLg),
+              const SizedBox(height: spaceLg),
+              if (!_timedOutOrFailed)
                 Text(
-                  'Reading your bill…',
+                  _steps[_stepIndex],
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
-                ),
-              ] else ...[
-                const Icon(Icons.warning_amber_rounded, size: 40, color: AppColors.warning),
-                const SizedBox(height: spaceMd),
+                )
+              else ...[
                 Text(
-                  _errorMessage ?? 'Could not read bill on device.',
-                  textAlign: TextAlign.center,
+                  "Couldn't read the bill",
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
-                ),
-                const SizedBox(height: spaceSm),
-                Text(
-                  'You can try again or enter the details manually.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec),
                 ),
                 const SizedBox(height: spaceLg),
                 SizedBox(
                   width: double.infinity,
                   height: 48,
                   child: FilledButton(
-                    onPressed: _startReading,
-                    child: const Text('Try again'),
+                    key: const Key('reading-retake'),
+                    onPressed: () => context.pop(),
+                    child: const Text('Retake'),
                   ),
                 ),
                 const SizedBox(height: spaceSm),

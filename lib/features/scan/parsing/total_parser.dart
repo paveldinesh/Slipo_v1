@@ -49,22 +49,17 @@ class TotalParser {
   ];
 
   static final _skipTotalLine = RegExp(
-    r'\b(vat|gst|cgst|sgst|tax|discount|round|eur)\b',
+    r'\b(sub\s*total|subtotal|tax|vat|gst|cgst|sgst|igst|discount|change|cash|tendered|tip|round\s*off|savings|items|qty|total\s*tax|total\s*items|total\s*qty|eur)\b',
     caseSensitive: false,
   );
 
   static final _priority1Total = RegExp(
-    r'\b(net\s*amount|grand\s*total|amount\s*to\s*pay|payable)\b',
+    r'\b(grand\s*total|net\s*amount|net\s*payable|amount\s*payable|total\s*payable|amount\s*due|balance\s*due|total\s*due|amount\s*to\s*pay|to\s*pay|payable|amount\s*paid|paid\s*amount|bill\s*amount|invoice\s*total|card\s*charged|balance\s*paid|total\s*a\s*pagar)\b',
     caseSensitive: false,
   );
 
   static final _priority2Total = RegExp(
-    r'\b(total|amt)\b',
-    caseSensitive: false,
-  );
-
-  static final _excludePriority2 = RegExp(
-    r'\b(subtotal|sub\s*total|items|qty)\b',
+    r'\b(total\s*amt|total|amt|amount)\b',
     caseSensitive: false,
   );
 
@@ -149,13 +144,13 @@ class TotalParser {
     return (val != null && val > 0) ? val : null;
   }
 
-  /// Extracts printed TOTAL (bottom-most match). Never computes from items.
+  /// Extracts printed TOTAL (bottom-most strong match, else bottom-most weak match).
+  /// Never computes from items.
   static double? parseTotal(List<String> rows) {
-    double? findBottomMatch(RegExp pattern, {RegExp? exclude}) {
+    double? findBottomMatch(RegExp pattern) {
       for (int i = rows.length - 1; i >= 0; i--) {
         final line = rows[i];
         if (_skipTotalLine.hasMatch(line)) continue;
-        if (exclude != null && exclude.hasMatch(line)) continue;
         if (pattern.hasMatch(line)) {
           final sameLine = _parseLastNumber(line);
           if (sameLine != null) return sameLine;
@@ -168,8 +163,7 @@ class TotalParser {
       return null;
     }
 
-    return findBottomMatch(_priority1Total) ??
-        findBottomMatch(_priority2Total, exclude: _excludePriority2);
+    return findBottomMatch(_priority1Total) ?? findBottomMatch(_priority2Total);
   }
 
   static double? amountInWordsToNumber(String? words) {

@@ -13,6 +13,11 @@ Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`
 
 ## Resolved
 
+- [2026-12-15] `profile_screen.dart` & `splash_screen.dart` — restored non-scan UI screens from `origin/main`.
+- [2026-12-15] `total_parser.dart` — updated strong/weak/excluded total labels (`Grand Total`..`Total a Pagar`, `Round Off`/`Total Tax` excluded).
+- [2026-12-15] `receipt_preview_screen.dart` & `receipt_details_screen.dart` — fixed reactive Save enablement, added `existingReceipt` edit support, and updated Details bottom bar to `Edit` / `Retake`.
+- [2026-12-15] `dashboard_controller.dart`, `dashboard_screen.dart`, & `bottom_nav_bar.dart` — added `computeHomeTotals` (month/year excluding warranties) and icons-only `MainShell` nav bar.
+- [2026-12-15] `scan_reading_screen.dart`, `scan_camera_screen.dart`, & `total_parser_test.dart` — added sweeping scan line (15s timeout), corner-mark guide + capture flash, and widget/unit tests.
 - [2026-12-15] `pubspec.yaml`, `main.dart`, & `scan_service.dart` — removed server `scanReceipt` path, `cloud_functions`, and `firebase_app_check`; switched to free on-device ML Kit OCR.
 - [2026-12-15] `lib/features/scan/parsing/total_parser.dart` — added pure Dart `TotalParser` for bounding-box row rebuilding, bottom-most printed TOTAL, STORE, DATE, and CATEGORY.
 - [2026-12-15] `receipt_preview_screen.dart` & `scan_reading_screen.dart` — rebuilt ticket review screen (hero TOTAL, store, date, category, manual entry, warranty prompt, `"needs review"` status).
