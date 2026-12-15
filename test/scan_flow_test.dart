@@ -406,7 +406,8 @@ void main() {
         );
 
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 50));
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
 
         expect(find.textContaining('Could not parse receipt'), findsOneWidget);
         await tester.tap(find.byKey(const Key('reading-enter-manually')));
