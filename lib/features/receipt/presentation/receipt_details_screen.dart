@@ -263,9 +263,10 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                     ]),
                   const SizedBox(height: spaceSm),
                   SvgPicture.asset(
-                    'assets/svg/ticket_divider.svg',
+                    'assets/svg/ticket_frame.svg',
                     width: double.infinity,
-                    height: 4,
+                    height: 24,
+                    fit: BoxFit.fill,
                     colorFilter: ColorFilter.mode(outline, BlendMode.srcIn),
                   ),
                   const SizedBox(height: spaceSm),
@@ -290,9 +291,10 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                       ]))),
 
                   SvgPicture.asset(
-                    'assets/svg/ticket_divider.svg',
+                    'assets/svg/ticket_frame.svg',
                     width: double.infinity,
-                    height: 4,
+                    height: 24,
+                    fit: BoxFit.fill,
                     colorFilter: ColorFilter.mode(outline, BlendMode.srcIn),
                   ),
                   const SizedBox(height: spaceSm),

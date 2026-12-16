@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import '../data/auth_repository.dart';
 import 'auth_controller.dart';
@@ -162,18 +163,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                   if (user != null && context.mounted) {
                                     context.go('/home');
                                   }
-                                } catch (_) {
+                                } catch (e) {
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Google sign-in failed. Try again.'),
+                                      SnackBar(
+                                        content: Text(e.toString().replaceFirst('Exception: ', '')),
                                         backgroundColor: AppColors.error,
                                       ),
                                     );
                                   }
                                 }
                               },
-                        icon: const Icon(Icons.login_rounded),
+                        icon: SvgPicture.asset('assets/icons/google_g.svg', width: 20, height: 20),
                         label: const Text('Continue with Google'),
                       ),
                     ),

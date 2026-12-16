@@ -130,6 +130,10 @@ class FirebaseAuthRepository implements AuthRepository {
     } on PlatformException catch (e) {
       // DEVELOPER_ERROR (code 10): add the Android SHA-1 fingerprint in Firebase project settings.
       debugPrint('Google sign-in PlatformException (${e.code}): ${e.message}');
+      final isDevError = e.code == '10' || (e.message?.contains('10') ?? false) || (e.message?.contains('DEVELOPER_ERROR') ?? false);
+      if (isDevError) {
+        throw Exception('Google sign-in is not set up on this device yet.');
+      }
       throw Exception('Google sign-in failed. Try again.');
     } catch (e) {
       debugPrint('Google sign-in failed: $e');

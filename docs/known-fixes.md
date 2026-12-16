@@ -13,6 +13,10 @@ Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`
 
 ## Resolved
 
+- [2026-12-16] `receipt_repository.dart` & `receipt_preview_screen.dart` — local-first save with background Firestore sync, reactive Save button with spinner, and `0.00` default total.
+- [2026-12-16] `receipt_preview_screen.dart` & `receipt_details_screen.dart` — added pill category chip, 2-column `"Choose category"` sheet, and `assets/svg/ticket_frame.svg` ticket background.
+- [2026-12-16] `stats_screen.dart` & `app_router.dart` — added gamified `StatsScreen` (month switcher, level/XP, streak, badges, biggest category, 7-day bar chart).
+- [2026-12-16] `assets/icons/google_g.svg`, `auth_repository.dart`, `login_screen.dart`, & `scan_camera_screen.dart` — added Google G icon, `DEVELOPER_ERROR` (code 10) message, and 88% width camera guide with 16px padding.
 - [2026-12-16] `total_parser.dart` & `scan_image_service.dart` — added 2-pass OCR (bottom-40% 1200px grayscale/contrast crop) plus `tax` and `roundOff` extraction.
 - [2026-12-16] `receipt_details_screen.dart`, `receipt_preview_screen.dart`, & `assets/svg/` — added `SLP-` short IDs, `ticket_divider.svg`/`ticket_notch.svg`, and capped image decoding (`300px`/`1200px`).
 - [2026-12-16] `bottom_nav_bar.dart`, `expense_overview_screen.dart`, `dashboard_controller.dart`, & `dashboard_screen.dart` — fixed-slot icons-only nav bar, `ListView.builder` lazy lists, and separate `homeTotalsProvider`.

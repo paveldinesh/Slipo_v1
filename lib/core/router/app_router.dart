@@ -16,7 +16,7 @@ import '../../features/scan/presentation/scan_reading_screen.dart';
 import '../../features/scan/presentation/scan_review_screen.dart';
 import '../../features/warranty/presentation/warranty_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
-import '../../features/analytics/presentation/expense_overview_screen.dart';
+import '../../features/analytics/presentation/stats_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/settings_screen.dart';
 import '../widgets/bottom_nav_bar.dart';
@@ -150,7 +150,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/analytics',
             pageBuilder: (context, state) => CustomTransitionPage(
               key: state.pageKey,
-              child: const ExpenseOverviewScreen(),
+              child: const StatsScreen(),
               transitionsBuilder: (context, animation, secondaryAnimation, child) {
                 return FadeTransition(
                   opacity: CurveTween(curve: Curves.easeInOutCubic).animate(animation),

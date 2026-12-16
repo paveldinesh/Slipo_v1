@@ -317,13 +317,17 @@ class FirestoreReceiptRepository implements ReceiptRepository {
 
   @override
   Future<void> addReceipt(ReceiptModel receipt) async {
+    _localCache.insert(0, receipt);
+    await _saveLocalCache();
     if (_isFirebaseAvailable) {
       final data = receipt.toJson();
       data['status'] = receipt.totalAmount <= 0 ? 'needs review' : 'ok';
-      await _firestore!.collection('receipts').add(data);
-    } else {
-      _localCache.insert(0, receipt);
-      await _saveLocalCache();
+      unawaited(
+        _firestore!.collection('receipts').add(data).catchError((_) async {
+          // Background sync will retry when online.
+          return _firestore.collection('receipts').doc(receipt.id);
+        }),
+      );
     }
   }
 

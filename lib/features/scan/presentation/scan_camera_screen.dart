@@ -351,9 +351,11 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> with WidgetsBinding
                       ),
                     ),
                     const SizedBox(height: spaceMd),
-                    SizedBox(
-                      width: 280,
+                    Container(
+                      key: const Key('camera-guide-frame'),
+                      width: MediaQuery.of(context).size.width * 0.88,
                       height: 400,
+                      padding: const EdgeInsets.all(16),
                       child: CustomPaint(
                         painter: _GuideFramePainter(),
                       ),

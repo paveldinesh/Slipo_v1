@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image/image.dart' as img;
 import 'package:receiptvault_flutter/core/widgets/bottom_nav_bar.dart';
 import 'package:receiptvault_flutter/features/analytics/presentation/expense_overview_screen.dart';
+import 'package:receiptvault_flutter/features/analytics/presentation/stats_screen.dart';
 import 'package:receiptvault_flutter/features/auth/data/auth_repository.dart';
 import 'package:receiptvault_flutter/features/auth/domain/user_model.dart';
 import 'package:receiptvault_flutter/features/auth/presentation/login_screen.dart';
@@ -17,6 +18,7 @@ import 'package:receiptvault_flutter/features/receipt/presentation/receipt_detai
 import 'package:receiptvault_flutter/features/receipt/presentation/receipt_preview_screen.dart';
 import 'package:receiptvault_flutter/features/scan/data/scan_image_service.dart';
 import 'package:receiptvault_flutter/features/scan/parsing/total_parser.dart';
+import 'package:receiptvault_flutter/features/scan/presentation/scan_camera_screen.dart';
 import 'package:receiptvault_flutter/features/scan/presentation/scan_reading_screen.dart';
 
 class _FakeReceiptRepository implements ReceiptRepository {
@@ -383,6 +385,82 @@ void main() {
 
       expect(find.text('ID: SLP-ABC123'), findsWidgets);
       expect(find.textContaining('817.00'), findsWidgets);
+    });
+
+    testWidgets('Category sheet selects and closes with Done', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            receiptRepositoryProvider.overrideWithValue(_FakeReceiptRepository()),
+            authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
+          ],
+          child: const MaterialApp(
+            home: ReceiptPreviewScreen(
+              parsedBill: ParsedBill(total: 100.0, store: 'SHOP', category: 'Other'),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('category-chip')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Choose category'), findsOneWidget);
+      await tester.tap(find.text('Travel'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('category-sheet-done')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Choose category'), findsNothing);
+      expect(find.text('Travel'), findsOneWidget);
+    });
+
+    testWidgets('Stats: zero data shows ₹0.00 and badges; streak counts consecutive days', (tester) async {
+      final now = DateTime(2026, 12, 16);
+      ReceiptModel makeDay(int daysAgo) => ReceiptModel(
+            id: 'd$daysAgo',
+            merchant: 'M',
+            category: 'Food',
+            purchaseDate: now.subtract(Duration(days: daysAgo)),
+            currency: '₹',
+            subtotal: 100,
+            tax: 0,
+            totalAmount: 100,
+            paymentMethod: 'UPI',
+            invoiceNumber: '',
+            products: const [],
+            createdAt: now,
+            updatedAt: now,
+            userId: 'u1',
+          );
+      expect(computeStreakDays([makeDay(0), makeDay(1), makeDay(2)], now: now), equals(3));
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dashboardReceiptsProvider.overrideWith((ref) => Stream.value(const <ReceiptModel>[])),
+          ],
+          child: const MaterialApp(home: StatsScreen()),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.text('₹0.00'), findsOneWidget);
+      expect(find.text('First receipt'), findsOneWidget);
+      expect(find.byKey(const Key('stats-prev-month')), findsOneWidget);
+      expect(find.byKey(const Key('stats-next-month')), findsOneWidget);
+    });
+
+    testWidgets('Camera guide frame keeps 16 px padding', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: ScanCameraScreen(disableLiveCamera: true),
+        ),
+      );
+      final container = tester.widget<Container>(find.byKey(const Key('camera-guide-frame')));
+      expect(container.padding, equals(const EdgeInsets.all(16)));
     });
   });
 }

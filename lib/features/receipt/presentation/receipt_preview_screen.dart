@@ -85,11 +85,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
 
   bool get _canSave {
     if (_isSaving) return false;
-    final storeOk = _storeCtrl.text.trim().isNotEmpty;
-    if (!storeOk) return false;
-    if (_saveAsWarranty) return true;
-    final total = double.tryParse(_totalCtrl.text.trim());
-    return total != null && total > 0;
+    return _storeCtrl.text.trim().isNotEmpty;
   }
 
   @override
@@ -151,20 +147,115 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
     }
   }
 
+  IconData _categoryIcon(String cat) {
+    switch (cat) {
+      case 'Food':
+        return Icons.restaurant_outlined;
+      case 'Electronics':
+        return Icons.devices_outlined;
+      case 'Fashion':
+        return Icons.checkroom_outlined;
+      case 'Grocery':
+        return Icons.local_grocery_store_outlined;
+      case 'Travel':
+        return Icons.directions_car_outlined;
+      case 'Health':
+        return Icons.local_hospital_outlined;
+      default:
+        return Icons.category_outlined;
+    }
+  }
+
   Future<void> _pickCategory() async {
+    String temp = _category;
     final chosen = await showModalBottomSheet<String>(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final cat in TotalParser.categories)
-              ListTile(
-                title: Text(cat),
-                trailing: cat == _category ? const Icon(Icons.check, color: AppColors.primary) : null,
-                onTap: () => Navigator.of(ctx).pop(cat),
-              ),
-          ],
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(spaceLg, spaceSm, spaceLg, spaceMd),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: spaceMd),
+                    decoration: BoxDecoration(
+                      color: AppColors.outlineLight,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                Text(
+                  'Choose category',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: spaceMd),
+                GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 2.8,
+                  ),
+                  itemCount: TotalParser.categories.length,
+                  itemBuilder: (_, idx) {
+                    final cat = TotalParser.categories[idx];
+                    final selected = cat == temp;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => setSheetState(() => temp = cat),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: selected ? AppColors.primary.withValues(alpha: 0.12) : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: selected ? AppColors.primary : AppColors.outlineLight,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(_categoryIcon(cat), size: 18, color: selected ? AppColors.primary : null),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                cat,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            if (selected) const Icon(Icons.check, size: 16, color: AppColors.primary),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: spaceMd),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: FilledButton(
+                    key: const Key('category-sheet-done'),
+                    onPressed: () => Navigator.of(ctx).pop(temp),
+                    child: const Text('Done'),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -223,13 +314,14 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
       }
       ref.invalidate(dashboardReceiptsProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      final messenger = ScaffoldMessenger.of(context);
+      context.go('/home');
+      messenger.showSnackBar(
         const SnackBar(
           content: Text('Receipt saved'),
           backgroundColor: AppColors.success,
         ),
       );
-      context.go('/home');
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -277,7 +369,13 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
             child: FilledButton(
               key: const Key('save-receipt-button'),
               onPressed: _canSave ? _saveReceipt : null,
-              child: const Text('Save receipt'),
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Text('Save receipt'),
             ),
           ),
         ),
@@ -433,12 +531,30 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                   ),
                   const SizedBox(height: spaceSm),
 
-                  // Category chip (tap to change)
-                  ActionChip(
-                    key: const Key('category-chip'),
-                    avatar: const Icon(Icons.category_outlined, size: 16, color: AppColors.primary),
-                    label: Text(_category),
-                    onPressed: _pickCategory,
+                  // Category chip (pill shape, icon + label + colour dot, min 44px)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: ActionChip(
+                      key: const Key('category-chip'),
+                      shape: const StadiumBorder(),
+                      avatar: Icon(_categoryIcon(_category), size: 16, color: AppColors.primary),
+                      label: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(_category),
+                          const SizedBox(width: 6),
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: AppColors.primary,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ],
+                      ),
+                      onPressed: _pickCategory,
+                    ),
                   ),
                 ],
               ),
