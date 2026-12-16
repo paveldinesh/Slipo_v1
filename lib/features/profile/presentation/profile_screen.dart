@@ -291,7 +291,7 @@ class _MenuItem extends StatelessWidget {
               const SizedBox(width: spaceMd),
               Expanded(
                 child: Text(label, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500, color: textPrimary))),
-              trailing ?? Icon(Icons.chevron_right_rounded, color: textSec, size: 20),
+              Icon(Icons.chevron_right_rounded, color: textSec, size: 20),
             ]))));
   }
 }
