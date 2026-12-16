@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
@@ -18,6 +19,7 @@ class ScanCameraScreen extends StatefulWidget {
   final Future<String?> Function()? onCaptureOverride;
   final Future<String?> Function()? onGalleryOverride;
   final bool disableLiveCamera;
+  final Stream<bool>? steadyFrameStream;
 
   const ScanCameraScreen({
     super.key,
@@ -26,6 +28,7 @@ class ScanCameraScreen extends StatefulWidget {
     this.onCaptureOverride,
     this.onGalleryOverride,
     this.disableLiveCamera = false,
+    this.steadyFrameStream,
   });
 
   @override
@@ -41,12 +44,15 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> with WidgetsBinding
   bool _showCaptureFlash = false;
   String? _liveHint;
   late List<ScanResult> _pages;
+  Timer? _steadyTimer;
+  StreamSubscription<bool>? _frameSub;
 
   @override
   void initState() {
     super.initState();
     _pages = List<ScanResult>.from(widget.initialPages);
     WidgetsBinding.instance.addObserver(this);
+    _frameSub = widget.steadyFrameStream?.listen(_onSteadyFrame);
     if (!widget.disableLiveCamera) {
       _initializeCamera();
     }
@@ -55,8 +61,25 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> with WidgetsBinding
     }
   }
 
+  void _onSteadyFrame(bool isSteady) {
+    if (!mounted || _isCapturing) return;
+    if (!isSteady) {
+      _steadyTimer?.cancel();
+      _steadyTimer = null;
+      return;
+    }
+    _steadyTimer ??= Timer(const Duration(seconds: 1), () {
+      _steadyTimer = null;
+      if (!mounted || _isCapturing) return;
+      setState(() => _liveHint = 'Capturing…');
+      _capturePhoto();
+    });
+  }
+
   @override
   void dispose() {
+    _steadyTimer?.cancel();
+    _frameSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _cameraController?.dispose();
     super.dispose();

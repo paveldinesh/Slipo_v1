@@ -173,25 +173,47 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ),
           const SizedBox(height: spaceMd),
 
-          // ── Total Spent ──────────────────────────────────────────────────
+          // ── Total Spent (Hero Dark Card matching reference) ────────────────
           Container(
             padding: const EdgeInsets.all(spaceLg),
             decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: border),
+              color: AppColors.heroDark,
+              borderRadius: BorderRadius.circular(20),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text('Total spent', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec)),
-                const SizedBox(height: 4),
-                Text(
-                  '${AppConstants.currencyRupee}${overview.totalSpent.toStringAsFixed(2)}',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: textPrimary,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Total spent', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70)),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${AppConstants.currencyRupee}${overview.totalSpent.toStringAsFixed(2)}',
+                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
                       ),
+                      const SizedBox(height: 4),
+                      Text('This month', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white60)),
+                    ],
+                  ),
+                ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (int i = 0; i < 4; i++)
+                      Container(
+                        width: 12,
+                        height: 16.0 + i * 11.0,
+                        margin: const EdgeInsets.only(left: 6),
+                        decoration: BoxDecoration(
+                          color: i == 3 ? AppColors.accent : Colors.white24,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),

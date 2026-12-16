@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -292,6 +293,28 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                       Text('TOTAL', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec, letterSpacing: 0.5)),
                     ]),
                   const SizedBox(height: spaceSm),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Date', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                          Text(DateFormat('MMM d, yyyy').format(receipt.purchaseDate),
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: textPrimary)),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text('Time', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                          Text(DateFormat('h:mm a').format(receipt.createdAt),
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: textPrimary)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: spaceSm),
                   SvgPicture.asset(
                     'assets/svg/ticket_frame.svg',
                     width: double.infinity,
@@ -300,11 +323,11 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                     colorFilter: ColorFilter.mode(outline, BlendMode.srcIn),
                   ),
                   const SizedBox(height: spaceSm),
-                  Text('Receipt ID: ${receipt.id}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                  Center(child: Text('Receipt ID: ${receipt.id}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec))),
                   if (receipt.products.isNotEmpty)
-                    Text('${receipt.products.length} items', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                    Center(child: Text('${receipt.products.length} items', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec))),
                   if (receipt.invoiceNumber.trim().isNotEmpty)
-                    Text('Invoice: ${receipt.invoiceNumber}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                    Center(child: Text('Invoice: ${receipt.invoiceNumber}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec))),
                   const SizedBox(height: spaceMd),
                   Center(
                     child: RepaintBoundary(
@@ -341,6 +364,28 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: textPrimary)),
                       ]))),
 
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Date', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                          Text(DateFormat('MMM d, yyyy').format(receipt.purchaseDate),
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: textPrimary)),
+                        ],
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text('Time', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                          Text(DateFormat('h:mm a').format(receipt.createdAt),
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: textPrimary)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: spaceSm),
                   SvgPicture.asset(
                     'assets/svg/ticket_frame.svg',
                     width: double.infinity,
@@ -349,11 +394,11 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                     colorFilter: ColorFilter.mode(outline, BlendMode.srcIn),
                   ),
                   const SizedBox(height: spaceSm),
-                  Text('Receipt ID: ${receipt.id}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                  Center(child: Text('Receipt ID: ${receipt.id}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec))),
                   if (receipt.products.isNotEmpty)
-                    Text('${receipt.products.length} items', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                    Center(child: Text('${receipt.products.length} items', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec))),
                   if (receipt.invoiceNumber.trim().isNotEmpty)
-                    Text('Invoice: ${receipt.invoiceNumber}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                    Center(child: Text('Invoice: ${receipt.invoiceNumber}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec))),
                   const SizedBox(height: spaceMd),
                   Center(
                     child: RepaintBoundary(
@@ -381,7 +426,7 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('Total', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: textPrimary)),
+                      Text('Total Amount', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: textSec)),
                       Text(
                         rupeeFormat.format(receipt.totalAmount),
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: AppColors.primary)),
@@ -502,6 +547,21 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                               ]),
                               child: rawImg,
                             );
+                          } else if (_photoStyle == BillPhotoStyle.blurBackdrop) {
+                            final bgImg = imgUrl.startsWith('http')
+                                ? Image.network(imgUrl, width: double.infinity, height: 260, fit: BoxFit.cover)
+                                : Image.file(File(imgUrl), width: double.infinity, height: 260, fit: BoxFit.cover);
+                            styled = Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                ImageFiltered(
+                                  imageFilter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                                  child: bgImg,
+                                ),
+                                Container(color: Colors.black.withValues(alpha: 0.25)),
+                                Center(child: rawImg),
+                              ],
+                            );
                           } else if (_photoStyle == BillPhotoStyle.enhanced) {
                             styled = ColorFiltered(
                               colorFilter: const ColorFilter.matrix(<double>[
@@ -511,6 +571,21 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                                 0, 0, 0, 1, 0,
                               ]),
                               child: rawImg,
+                            );
+                          } else if (_photoStyle == BillPhotoStyle.blurBackdrop) {
+                            final bgImg = imgUrl.startsWith('http')
+                                ? Image.network(imgUrl, width: double.infinity, height: 260, fit: BoxFit.cover)
+                                : Image.file(File(imgUrl), width: double.infinity, height: 260, fit: BoxFit.cover);
+                            styled = Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                ImageFiltered(
+                                  imageFilter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                                  child: bgImg,
+                                ),
+                                Container(color: Colors.black.withValues(alpha: 0.25)),
+                                Center(child: rawImg),
+                              ],
                             );
                           }
                           return Column(

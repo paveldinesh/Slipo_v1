@@ -148,3 +148,6 @@ Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`
 - Removed document scanner UI from Add flow; one camera on Scan screen
 - Replaced QR code with Code 128 barcode (barcode_widget 2.0.4) on Receipt details ticket
 - Restored Delete button in Receipt details 3-button bottom bar (Edit, Retake, Delete)
+- Stats screen: hero dark Total spent card with ascending bars matching reference layout
+- Receipt details: Blur backdrop photo style, Date/Time side-by-side, Total Amount label
+- Scan camera: auto-capture after 1s steady frame with Capturing... pill and widget test

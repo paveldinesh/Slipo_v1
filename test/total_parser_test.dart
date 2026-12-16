@@ -462,5 +462,28 @@ void main() {
       final container = tester.widget<Container>(find.byKey(const Key('camera-guide-frame')));
       expect(container.padding, equals(const EdgeInsets.all(16)));
     });
+
+    testWidgets('Auto-capture fires after steady frame stream', (tester) async {
+      final controller = StreamController<bool>();
+      var captured = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ScanCameraScreen(
+            disableLiveCamera: true,
+            steadyFrameStream: controller.stream,
+            onCaptureOverride: () async {
+              captured = true;
+              return null;
+            },
+          ),
+        ),
+      );
+
+      controller.add(true);
+      await tester.pump(const Duration(milliseconds: 1100));
+      expect(captured, isTrue);
+      await tester.pump(const Duration(milliseconds: 200));
+      await controller.close();
+    });
   });
 }
