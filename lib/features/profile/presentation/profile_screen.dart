@@ -246,7 +246,6 @@ class _Section extends StatelessWidget {
 class _MenuItem extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Widget? trailing;
   final bool isDark;
   final Color cardBg;
   final Color textPrimary;
