@@ -40,6 +40,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
   late String _category;
   bool _saveAsWarranty = false;
   bool _isSaving = false;
+  int _quarterTurns = 0;
 
   @override
   void initState() {
@@ -350,9 +351,24 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
       appBar: AppBar(
         backgroundColor: bg,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textPrimary),
-          onPressed: () => context.pop(),
+        leadingWidth: 56,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: spaceMd),
+          child: Center(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => context.pop(),
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.arrow_back_ios_new_rounded, color: textPrimary, size: 17),
+              ),
+            ),
+          ),
         ),
         title: Text(
           widget.isManualEntry ? 'Manual Entry' : 'Review Receipt',
@@ -365,48 +381,103 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
           padding: const EdgeInsets.fromLTRB(spaceLg, spaceSm, spaceLg, spaceMd),
           child: SizedBox(
             width: double.infinity,
-            height: 50,
-            child: FilledButton(
+            height: 54,
+            child: FilledButton.icon(
               key: const Key('save-receipt-button'),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                shape: const StadiumBorder(),
+              ),
               onPressed: _canSave ? _saveReceipt : null,
-              child: _isSaving
+              icon: _isSaving
                   ? const SizedBox(
-                      width: 20,
-                      height: 20,
+                      width: 18,
+                      height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                     )
-                  : const Text('Save receipt'),
+                  : const Icon(Icons.check_rounded, size: 20),
+              label: const Text('Save receipt', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
             ),
           ),
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(spaceLg),
+        padding: const EdgeInsets.fromLTRB(spaceLg, spaceSm, spaceLg, spaceLg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Photo Thumbnail (tappable for full-bill zoom) ────────────
+            // ── Photo Preview (Dark Rounded Container) ───────────────────
             if (widget.imagePath != null && widget.imagePath!.isNotEmpty) ...[
-              GestureDetector(
-                key: const Key('bill-thumbnail'),
-                onTap: _openFullImageViewer,
-                child: Container(
-                  height: 110,
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: border),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(11),
-                    child: Image.file(
-                      File(widget.imagePath!),
-                      fit: BoxFit.cover,
-                      cacheWidth: 300,
-                      errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.receipt_long_outlined)),
+              Container(
+                height: 170,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: AppColors.heroDark,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: GestureDetector(
+                        key: const Key('bill-thumbnail'),
+                        onTap: _openFullImageViewer,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(20),
+                          child: Center(
+                            child: RotatedBox(
+                              quarterTurns: _quarterTurns,
+                              child: Image.file(
+                                File(widget.imagePath!),
+                                fit: BoxFit.contain,
+                                cacheWidth: 500,
+                                errorBuilder: (_, __, ___) => const Center(
+                                  child: Icon(Icons.receipt_long_outlined, color: Colors.white54, size: 42),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    Positioned(
+                      right: spaceMd,
+                      top: 0,
+                      bottom: 0,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: _openFullImageViewer,
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.14),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.crop_rounded, color: Colors.white, size: 18),
+                            ),
+                          ),
+                          const SizedBox(height: spaceSm),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () => setState(() => _quarterTurns = (_quarterTurns + 1) % 4),
+                            child: Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.14),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.rotate_right_rounded, color: Colors.white, size: 18),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: spaceMd),
@@ -419,7 +490,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                 padding: const EdgeInsets.all(spaceMd),
                 decoration: BoxDecoration(
                   color: surface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: border),
                 ),
                 child: Row(
@@ -446,114 +517,220 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
             // ── Ticket Card ──────────────────────────────────────────────
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(spaceLg),
+              padding: const EdgeInsets.all(spaceMd),
               decoration: BoxDecoration(
                 color: surface,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: border),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Hero: TOTAL (largest text on screen)
+                  // Hero: Total amount (mint-tinted container)
                   if (!_saveAsWarranty) ...[
-                    Text(
-                      'TOTAL',
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(color: textSec),
-                    ),
-                    TextFormField(
-                      key: const Key('total-amount-field'),
-                      controller: _totalCtrl,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      textInputAction: TextInputAction.next,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
-                      ],
-                      style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: textPrimary,
+                    Container(
+                      padding: const EdgeInsets.all(spaceMd),
+                      decoration: BoxDecoration(
+                        color: AppColors.neonCyan.withValues(alpha: isDark ? 0.14 : 0.10),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Total amount',
+                                  style: Theme.of(context).textTheme.labelMedium?.copyWith(color: textSec),
+                                ),
+                                TextFormField(
+                                  key: const Key('total-amount-field'),
+                                  controller: _totalCtrl,
+                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  textInputAction: TextInputAction.next,
+                                  inputFormatters: [
+                                    FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+                                  ],
+                                  style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: textPrimary,
+                                      ),
+                                  decoration: InputDecoration(
+                                    prefixText: '${AppConstants.currencyRupee} ',
+                                    hintText: '0.00',
+                                    helperText: totalMissing
+                                        ? 'Total not found, scan the bottom of the bill'
+                                        : null,
+                                    helperStyle: const TextStyle(color: AppColors.warning),
+                                    border: InputBorder.none,
+                                    isDense: true,
+                                    contentPadding: const EdgeInsets.only(top: 4),
+                                  ),
+                                ),
+                                if (bill?.checkTotal == true)
+                                  const Text(
+                                    'Check total',
+                                    style: TextStyle(
+                                      color: AppColors.warning,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
-                      decoration: InputDecoration(
-                        prefixText: '${AppConstants.currencyRupee} ',
-                        hintText: '0.00',
-                        helperText: totalMissing
-                            ? 'Total not found, scan the bottom of the bill'
-                            : null,
-                        helperStyle: const TextStyle(color: AppColors.warning),
-                        border: InputBorder.none,
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: AppColors.neonCyan.withValues(alpha: isDark ? 0.20 : 0.18),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(Icons.receipt_long_outlined, color: AppColors.primary, size: 22),
+                          ),
+                        ],
                       ),
                     ),
-                    if (bill?.checkTotal == true)
-                      const Text(
-                        'Check total',
-                        style: TextStyle(
-                          color: AppColors.warning,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    Divider(color: border),
-                    const SizedBox(height: spaceSm),
+                    const SizedBox(height: spaceMd),
                   ],
 
                   // Store
-                  TextFormField(
-                    key: const Key('store-field'),
-                    controller: _storeCtrl,
-                    textInputAction: TextInputAction.next,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: textPrimary,
-                          fontWeight: FontWeight.w600,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: spaceSm, vertical: 8),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: border),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(Icons.storefront_outlined, color: textPrimary, size: 20),
                         ),
-                    decoration: const InputDecoration(
-                      labelText: 'Store',
-                      hintText: 'Store name',
-                      border: InputBorder.none,
-                      isDense: true,
+                        const SizedBox(width: spaceMd),
+                        Expanded(
+                          child: TextFormField(
+                            key: const Key('store-field'),
+                            controller: _storeCtrl,
+                            textInputAction: TextInputAction.next,
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  color: textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                            decoration: const InputDecoration(
+                              labelText: 'Store',
+                              hintText: 'Store name',
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ),
+                        Icon(Icons.chevron_right_rounded, color: textSec, size: 20),
+                      ],
                     ),
                   ),
                   const SizedBox(height: spaceSm),
 
                   // Date
-                  TextFormField(
-                    key: const Key('date-field'),
-                    controller: _dateCtrl,
-                    readOnly: true,
-                    onTap: _pickDate,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textPrimary),
-                    decoration: InputDecoration(
-                      labelText: 'Date',
-                      hintText: _hasConfirmedDate ? null : 'Tap to confirm date',
-                      border: InputBorder.none,
-                      isDense: true,
-                      suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: spaceSm, vertical: 8),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: border),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(Icons.calendar_today_outlined, color: textPrimary, size: 18),
+                        ),
+                        const SizedBox(width: spaceMd),
+                        Expanded(
+                          child: TextFormField(
+                            key: const Key('date-field'),
+                            controller: _dateCtrl,
+                            readOnly: true,
+                            onTap: _pickDate,
+                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                  color: textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                            decoration: InputDecoration(
+                              labelText: 'Date',
+                              hintText: _hasConfirmedDate ? null : 'Tap to confirm date',
+                              border: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: _pickDate,
+                          icon: Icon(Icons.calendar_today_outlined, color: textPrimary, size: 18),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: spaceSm),
 
-                  // Category chip (pill shape, icon + label + colour dot, min 44px)
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 44),
-                    child: ActionChip(
-                      key: const Key('category-chip'),
-                      shape: const StadiumBorder(),
-                      avatar: Icon(_categoryIcon(_category), size: 16, color: AppColors.primary),
-                      label: Row(
-                        mainAxisSize: MainAxisSize.min,
+                  // Category
+                  InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: _pickCategory,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: spaceSm, vertical: 10),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: border),
+                      ),
+                      child: Row(
                         children: [
-                          Text(_category),
-                          const SizedBox(width: 6),
                           Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: AppColors.primary,
-                              shape: BoxShape.circle,
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(Icons.local_offer_outlined, color: textPrimary, size: 18),
+                          ),
+                          const SizedBox(width: spaceMd),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Category', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                                const SizedBox(height: 4),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(minHeight: 34),
+                                  child: ActionChip(
+                                    key: const Key('category-chip'),
+                                    shape: const StadiumBorder(),
+                                    visualDensity: VisualDensity.compact,
+                                    avatar: Icon(_categoryIcon(_category), size: 15, color: AppColors.primary),
+                                    label: Text(_category, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                    onPressed: _pickCategory,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
+                          Icon(Icons.chevron_right_rounded, color: textSec, size: 20),
                         ],
                       ),
-                      onPressed: _pickCategory,
                     ),
                   ),
                 ],

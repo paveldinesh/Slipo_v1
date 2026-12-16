@@ -136,16 +136,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                 .where((r) => (r.warrantyMonths ?? 0) == 0 && r.totalAmount > 0)
                                 .fold<double>(0, (sum, r) => sum + r.totalAmount);
                             final displayAmount = _showAllTime ? allTimeTotal : s.totalSpendMonth;
-                            if (displayAmount > 0) {
-                              return AmountText(displayAmount, style: t.displayLarge!);
-                            }
-                            return Text('No total yet', style: t.displayLarge);
+                            return AmountText(displayAmount, style: t.displayLarge!);
                           }),
                           const SizedBox(height: 4),
                           Text(
-                            s.totalSpendYear > 0
-                                ? 'This year: ₹${s.totalSpendYear.toStringAsFixed(0)}'
-                                : 'No total yet',
+                            'This year: ₹${s.totalSpendYear.toStringAsFixed(0)}',
                             style: t.bodySmall,
                           ),
                         ],

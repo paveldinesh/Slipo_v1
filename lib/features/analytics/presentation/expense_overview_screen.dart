@@ -87,6 +87,8 @@ class _ExpenseOverviewScreenState extends ConsumerState<ExpenseOverviewScreen> {
     final textPrimary = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
     final textSec = isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
 
+    final rupeeFormat = NumberFormat.currency(locale: 'en_IN', symbol: AppConstants.currencyRupee, decimalDigits: 2);
+
     return Scaffold(
       backgroundColor: bg,
       appBar: AppBar(
@@ -99,30 +101,29 @@ class _ExpenseOverviewScreenState extends ConsumerState<ExpenseOverviewScreen> {
         children: [
           // ── Month Picker ────────────────────────────────────────────────
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: spaceSm),
+            padding: const EdgeInsets.symmetric(horizontal: spaceSm, vertical: 2),
             decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: border),
+              color: isDark ? AppColors.surfaceDark : AppColors.softLightFill,
+              borderRadius: BorderRadius.circular(999),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 IconButton(
                   key: const Key('overview-prev-month'),
-                  icon: const Icon(Icons.chevron_left_rounded),
+                  icon: Icon(Icons.chevron_left_rounded, color: textPrimary),
                   onPressed: () => _shiftMonth(-1),
                 ),
                 Text(
                   DateFormat('MMMM yyyy').format(_selectedMonth),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         color: textPrimary,
                       ),
                 ),
                 IconButton(
                   key: const Key('overview-next-month'),
-                  icon: const Icon(Icons.chevron_right_rounded),
+                  icon: Icon(Icons.chevron_right_rounded, color: textPrimary),
                   onPressed: () => _shiftMonth(1),
                 ),
               ],
@@ -134,23 +135,22 @@ class _ExpenseOverviewScreenState extends ConsumerState<ExpenseOverviewScreen> {
           Container(
             padding: const EdgeInsets.all(spaceLg),
             decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: border),
+              color: AppColors.heroDark,
+              borderRadius: BorderRadius.circular(20),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Total spent',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec),
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${AppConstants.currencyRupee}${overview.totalSpent.toStringAsFixed(2)}',
+                  rupeeFormat.format(overview.totalSpent),
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
-                        color: textPrimary,
+                        color: Colors.white,
                       ),
                 ),
               ],
@@ -183,8 +183,8 @@ class _ExpenseOverviewScreenState extends ConsumerState<ExpenseOverviewScreen> {
                   padding: const EdgeInsets.all(spaceMd),
                   decoration: BoxDecoration(
                     color: surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: isTop ? AppColors.primary : border),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,13 +195,13 @@ class _ExpenseOverviewScreenState extends ConsumerState<ExpenseOverviewScreen> {
                             child: Text(
                               cat.category,
                               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: isTop ? AppColors.primary : textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                    color: textPrimary,
                                   ),
                             ),
                           ),
                           Text(
-                            '${AppConstants.currencyRupee}${cat.amount.toStringAsFixed(2)} ($pct%)',
+                            '${rupeeFormat.format(cat.amount)} ($pct%)',
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                                   fontWeight: FontWeight.w600,
                                   color: textPrimary,
@@ -211,12 +211,12 @@ class _ExpenseOverviewScreenState extends ConsumerState<ExpenseOverviewScreen> {
                       ),
                       const SizedBox(height: spaceSm),
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(999),
                         child: LinearProgressIndicator(
                           value: cat.share,
                           minHeight: 6,
-                          color: isTop ? AppColors.primary : textSec.withValues(alpha: 0.4),
-                          backgroundColor: border.withValues(alpha: 0.4),
+                          color: isTop ? AppColors.primary : textSec.withValues(alpha: 0.45),
+                          backgroundColor: border.withValues(alpha: 0.45),
                         ),
                       ),
                     ],

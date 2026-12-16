@@ -27,23 +27,6 @@ class ReceiptDetailsScreen extends ConsumerStatefulWidget {
 
 class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
   BillPhotoStyle _photoStyle = BillPhotoStyle.original;
-  Future<void> _confirmDelete(BuildContext context, WidgetRef ref, ReceiptModel receipt) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete receipt?'),
-        content: Text('Delete "${receipt.merchant}"?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
-        ],
-      ),
-    );
-    if (ok == true && context.mounted) {
-      await ref.read(receiptRepositoryProvider).deleteReceipt(receipt.id);
-      if (context.mounted) context.pop();
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -118,97 +101,145 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
 
     return Scaffold(
       backgroundColor: bg,
+      extendBody: true,
       appBar: AppBar(
         backgroundColor: bg,
         elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_new_rounded, color: textPrimary, size: 20),
-          onPressed: () => context.pop()),
-        title: Text('Receipt Details',
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(color: textPrimary)),
-        actions: [
-          PopupMenuButton<String>(
-            icon: Icon(Icons.more_vert_rounded, color: textPrimary),
-            onSelected: (val) {
-              if (val == 'delete') onDelete();
-            },
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'delete',
-                child: Row(
-                  children: [
-                    Icon(Icons.delete_outline_rounded, color: AppColors.error),
-                    SizedBox(width: 8),
-                    Text('Delete', style: TextStyle(color: AppColors.error)),
-                  ],
+        leadingWidth: 56,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: spaceMd),
+          child: Center(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => context.pop(),
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
+                  shape: BoxShape.circle,
                 ),
+                child: Icon(Icons.arrow_back_ios_new_rounded, color: textPrimary, size: 17),
               ),
-            ],
+            ),
+          ),
+        ),
+        title: Text('Receipt Details',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(color: textPrimary, fontWeight: FontWeight.bold)),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: spaceMd),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
+                shape: BoxShape.circle,
+              ),
+              child: PopupMenuButton<String>(
+                padding: EdgeInsets.zero,
+                icon: Icon(Icons.more_vert_rounded, color: textPrimary, size: 20),
+                onSelected: (val) {
+                  if (val == 'delete') onDelete();
+                },
+                itemBuilder: (context) => [
+                  const PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(Icons.delete_outline_rounded, color: AppColors.error),
+                        SizedBox(width: 8),
+                        Text('Delete', style: TextStyle(color: AppColors.error)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ]),
-      // ── Pinned bottom action row ──────────────────────────────────────────
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: cardBg,
-          border: Border(top: BorderSide(color: outline)),
-          boxShadow: [
-            BoxShadow(color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.07), blurRadius: 16, offset: const Offset(0, -4)),
-          ]),
-        padding: EdgeInsets.only(
-          left: spaceSm,
-          right: spaceSm,
-          top: spaceSm,
-          bottom: MediaQuery.of(context).padding.bottom + spaceSm),
-        child: Row(
-          children: [
-            Expanded(
-              child: _ActionButton(
-                icon: Icons.edit_outlined,
-                label: 'Edit',
-                color: textPrimary,
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  context.push('/preview', extra: {
-                    'receipt': receipt,
-                    'imagePath': receipt.imageUrl,
-                  });
-                })),
-            Expanded(
-              child: _ActionButton(
-                icon: Icons.camera_alt_outlined,
-                label: 'Retake',
-                color: AppColors.primary,
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  context.push('/scan');
-                })),
-            Expanded(
-              child: _ActionButton(
-                icon: Icons.delete_outline_rounded,
-                label: 'Delete',
-                color: AppColors.error,
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  _confirmDelete(context, ref, receipt);
-                })),
-          ])),
+      // ── Floating dark pill bottom action bar ──────────────────────────────
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(spaceLg, 0, spaceLg, spaceMd),
+          child: Container(
+            height: 60,
+            decoration: BoxDecoration(
+              color: AppColors.capsuleNavBar,
+              borderRadius: BorderRadius.circular(30),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.22),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _ActionButton(
+                    icon: Icons.edit_outlined,
+                    label: 'Edit',
+                    color: Colors.white,
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      context.push('/preview', extra: {
+                        'receipt': receipt,
+                        'imagePath': receipt.imageUrl,
+                      });
+                    },
+                  ),
+                ),
+                Container(width: 1, height: 28, color: Colors.white12),
+                Expanded(
+                  child: _ActionButton(
+                    icon: Icons.camera_alt_outlined,
+                    label: 'Retake',
+                    color: Colors.white,
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      context.push('/scan');
+                    },
+                  ),
+                ),
+                Container(width: 1, height: 28, color: Colors.white12),
+                Expanded(
+                  child: _ActionButton(
+                    icon: Icons.share_outlined,
+                    label: 'Share',
+                    color: Colors.white,
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      final summary = '$displayMerchant • ${rupeeFormat.format(receipt.totalAmount)} • ${DateFormat('d MMM yyyy').format(receipt.purchaseDate)}';
+                      Clipboard.setData(ClipboardData(text: summary));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Receipt summary copied to clipboard')),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(spaceLg, spaceSm, spaceLg, spaceLg),
+        padding: const EdgeInsets.fromLTRB(spaceLg, spaceSm, spaceLg, 100),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Header card ─────────────────────────────────────────────────
+            // ── Hero Dark Header Card ────────────────────────────────────────
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(spaceMd),
               decoration: BoxDecoration(
-                color: cardBg,
+                color: AppColors.heroDark,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: outline)),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Store name + category chip
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -218,17 +249,22 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                           children: [
                             Text(
                               displayMerchant,
-                              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
-                                color: textPrimary,
-                                letterSpacing: -0.2)),
+                                color: Colors.white,
+                                letterSpacing: -0.2,
+                              ),
+                            ),
                             if (displayItem != null) ...[
                               const SizedBox(height: spaceXs),
                               Text(
                                 displayItem,
-                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec)),
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.white70),
+                              ),
                             ],
-                          ])),
+                          ],
+                        ),
+                      ),
                       const SizedBox(width: spaceSm),
                       Builder(
                         builder: (context) {
@@ -237,201 +273,203 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
                               color: catBg,
-                              borderRadius: BorderRadius.circular(8)),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
                             child: Text(
                               receipt.category.toUpperCase(),
                               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                                 color: catFg,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: 0.5)));
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          );
                         },
                       ),
-                    ]),
+                    ],
+                  ),
                   const SizedBox(height: spaceMd),
 
                   // ── Amount ─────────────────────────────────────────────────
                   Text(
                     rupeeFormat.format(receipt.totalAmount),
                     style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                      color: AppColors.primary,
-                      letterSpacing: -0.5)),
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
                   const SizedBox(height: spaceMd),
 
                   // ── Meta row ───────────────────────────────────────────────
                   Container(
-                    padding: const EdgeInsets.all(spaceMd),
+                    padding: const EdgeInsets.symmetric(horizontal: spaceSm, vertical: 12),
                     decoration: BoxDecoration(
-                      color: isDark ? AppColors.surfaceVariantDark : AppColors.surfaceVariantLight,
-                      borderRadius: BorderRadius.circular(14)),
+                      color: Colors.white.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
                     child: Row(
                       children: [
-                        Expanded(child: _MetaItem(label: 'Invoice', value: receipt.invoiceNumber, textPrimary: textPrimary, textSec: textSec)),
-                        Container(width: 1, height: 32, color: outline),
-                        Expanded(child: _MetaItem(label: 'Date', value: DateFormat('d MMM yyyy').format(receipt.purchaseDate), textPrimary: textPrimary, textSec: textSec)),
-                        Container(width: 1, height: 32, color: outline),
-                        Expanded(child: _MetaItem(label: 'Payment', value: receipt.paymentMethod, textPrimary: textPrimary, textSec: textSec)),
-                      ])),
-                ])),
+                        Expanded(
+                          child: _MetaItem(
+                            label: 'Invoice',
+                            value: receipt.invoiceNumber.trim().isNotEmpty ? receipt.invoiceNumber : '—',
+                            textPrimary: Colors.white,
+                            textSec: Colors.white60,
+                          ),
+                        ),
+                        Container(width: 1, height: 28, color: Colors.white12),
+                        Expanded(
+                          child: _MetaItem(
+                            label: 'Date',
+                            value: DateFormat('d MMM yyyy').format(receipt.purchaseDate),
+                            textPrimary: Colors.white,
+                            textSec: Colors.white60,
+                          ),
+                        ),
+                        Container(width: 1, height: 28, color: Colors.white12),
+                        Expanded(
+                          child: _MetaItem(
+                            label: 'Payment',
+                            value: receipt.paymentMethod,
+                            textPrimary: Colors.white,
+                            textSec: Colors.white60,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: spaceMd),
 
-            // ── Items ────────────────────────────────────────────────────────
+            // ── Items Card ───────────────────────────────────────────────────
             Container(
+              width: double.infinity,
               padding: const EdgeInsets.all(spaceMd),
               decoration: BoxDecoration(
                 color: cardBg,
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: outline)),
+                border: Border.all(color: outline),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Items', style: Theme.of(context).textTheme.titleLarge?.copyWith(color: textPrimary)),
+                  Text('Items', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: textPrimary, fontWeight: FontWeight.bold)),
                   const SizedBox(height: spaceSm),
-                  // Column headers
                   Row(
                     children: [
                       Expanded(child: Text('ITEM', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec, letterSpacing: 0.5))),
                       Text('TOTAL', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec, letterSpacing: 0.5)),
-                    ]),
-                  const SizedBox(height: spaceSm),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Date', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
-                          Text(DateFormat('MMM d, yyyy').format(receipt.purchaseDate),
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: textPrimary)),
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text('Time', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
-                          Text(DateFormat('h:mm a').format(receipt.createdAt),
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: textPrimary)),
-                        ],
-                      ),
                     ],
                   ),
-                  const SizedBox(height: spaceSm),
-                  SvgPicture.asset(
-                    'assets/svg/ticket_frame.svg',
-                    width: double.infinity,
-                    height: 24,
-                    fit: BoxFit.fill,
-                    colorFilter: ColorFilter.mode(outline, BlendMode.srcIn),
-                  ),
-                  const SizedBox(height: spaceSm),
-                  Center(child: Text('Receipt ID: ${receipt.id}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec))),
-                  if (receipt.products.isNotEmpty)
-                    Center(child: Text('${receipt.products.length} items', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec))),
-                  if (receipt.invoiceNumber.trim().isNotEmpty)
-                    Center(child: Text('Invoice: ${receipt.invoiceNumber}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec))),
-                  const SizedBox(height: spaceMd),
-                  Center(
-                    child: RepaintBoundary(
-                      child: Container(
-                        padding: const EdgeInsets.all(spaceSm),
-                        color: Colors.white,
-                        child: BarcodeWidget(
-                          barcode: Barcode.code128(),
-                          data: receipt.id,
-                          drawText: false,
-                          height: 56,
-                          width: double.infinity,
-                          color: Colors.black,
+                  Divider(color: outline, height: 20),
+                  if (receipt.products.isEmpty)
+                    const SizedBox(height: 36)
+                  else
+                    ...receipt.products.map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.only(bottom: spaceSm),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(item.name, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500, color: textPrimary)),
+                                  Text('Qty: ${item.quantity}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec)),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              rupeeFormat.format(item.price * item.quantity),
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: textPrimary),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: spaceSm),
+                ],
+              ),
+            ),
+            const SizedBox(height: spaceMd),
 
-                  // Items
-                  ...receipt.products.map((item) => Padding(
-                    padding: const EdgeInsets.only(bottom: spaceSm),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(item.name, style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w500, color: textPrimary)),
-                              Text('Qty: ${item.quantity}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec)),
-                            ])),
-                        Text(
-                          rupeeFormat.format(item.price * item.quantity),
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: textPrimary)),
-                      ]))),
-
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Date', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
-                          Text(DateFormat('MMM d, yyyy').format(receipt.purchaseDate),
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: textPrimary)),
-                        ],
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text('Time', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
-                          Text(DateFormat('h:mm a').format(receipt.createdAt),
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: textPrimary)),
-                        ],
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: spaceSm),
-                  SvgPicture.asset(
-                    'assets/svg/ticket_frame.svg',
-                    width: double.infinity,
-                    height: 24,
-                    fit: BoxFit.fill,
-                    colorFilter: ColorFilter.mode(outline, BlendMode.srcIn),
-                  ),
-                  const SizedBox(height: spaceSm),
-                  Center(child: Text('Receipt ID: ${receipt.id}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec))),
-                  if (receipt.products.isNotEmpty)
-                    Center(child: Text('${receipt.products.length} items', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec))),
-                  if (receipt.invoiceNumber.trim().isNotEmpty)
-                    Center(child: Text('Invoice: ${receipt.invoiceNumber}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec))),
-                  const SizedBox(height: spaceMd),
-                  Center(
-                    child: RepaintBoundary(
-                      child: Container(
-                        padding: const EdgeInsets.all(spaceSm),
-                        color: Colors.white,
-                        child: BarcodeWidget(
-                          barcode: Barcode.code128(),
-                          data: receipt.id,
-                          drawText: false,
-                          height: 56,
-                          width: double.infinity,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: spaceSm),
-
-                  // Subtotal / Tax / Total
+            // ── Summary Card (Subtotal / Tax / Total) ────────────────────────
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(spaceMd),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: outline),
+              ),
+              child: Column(
+                children: [
                   _InvoiceRow(label: 'Subtotal', value: rupeeFormat.format(receipt.subtotal), textPrimary: textPrimary, textSec: textSec),
                   const SizedBox(height: spaceSm),
                   _InvoiceRow(label: 'Tax', value: rupeeFormat.format(receipt.tax), textPrimary: textPrimary, textSec: textSec),
+                  Divider(color: outline, height: 24),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.neonCyan.withValues(alpha: isDark ? 0.14 : 0.10),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Total', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: textPrimary)),
+                        Text(
+                          rupeeFormat.format(receipt.totalAmount),
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: textPrimary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: spaceMd),
+
+            // ── Barcode / Receipt ID Card ────────────────────────────────────
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(spaceMd),
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: outline),
+              ),
+              child: Column(
+                children: [
+                  SvgPicture.asset(
+                    'assets/svg/ticket_frame.svg',
+                    width: double.infinity,
+                    height: 20,
+                    fit: BoxFit.fill,
+                    colorFilter: ColorFilter.mode(outline, BlendMode.srcIn),
+                  ),
                   const SizedBox(height: spaceSm),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Total Amount', style: Theme.of(context).textTheme.labelLarge?.copyWith(color: textSec)),
-                      Text(
-                        rupeeFormat.format(receipt.totalAmount),
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: AppColors.primary)),
-                    ]),
-                ])),
+                  Text('Receipt ID: ${receipt.id}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                  const SizedBox(height: spaceSm),
+                  RepaintBoundary(
+                    child: Container(
+                      padding: const EdgeInsets.all(spaceSm),
+                      color: Colors.white,
+                      child: BarcodeWidget(
+                        barcode: Barcode.code128(),
+                        data: receipt.id,
+                        drawText: false,
+                        height: 48,
+                        width: double.infinity,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
             const SizedBox(height: spaceMd),
 
             // ── Warranty card ────────────────────────────────────────────────
@@ -571,21 +609,6 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                                 0, 0, 0, 1, 0,
                               ]),
                               child: rawImg,
-                            );
-                          } else if (_photoStyle == BillPhotoStyle.blurBackdrop) {
-                            final bgImg = imgUrl.startsWith('http')
-                                ? Image.network(imgUrl, width: double.infinity, height: 260, fit: BoxFit.cover)
-                                : Image.file(File(imgUrl), width: double.infinity, height: 260, fit: BoxFit.cover);
-                            styled = Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                ImageFiltered(
-                                  imageFilter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                                  child: bgImg,
-                                ),
-                                Container(color: Colors.black.withValues(alpha: 0.25)),
-                                Center(child: rawImg),
-                              ],
                             );
                           }
                           return Column(

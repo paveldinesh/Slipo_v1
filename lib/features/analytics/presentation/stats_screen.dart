@@ -129,6 +129,24 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final textSec = isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
 
     final maxDay = game.last7DaysSpend.fold<double>(1.0, (a, b) => a > b ? a : b);
+    final rupeeFormat = NumberFormat.currency(locale: 'en_IN', symbol: AppConstants.currencyRupee, decimalDigits: 2);
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+
+    // Compute previous 7 days total for delta badge
+    final receipts = ref.watch(dashboardReceiptsProvider).value ?? const <ReceiptModel>[];
+    final current7Total = game.last7DaysSpend.fold<double>(0.0, (a, b) => a + b);
+    double prev7Total = 0.0;
+    for (final r in receipts) {
+      final d = DateTime(r.purchaseDate.year, r.purchaseDate.month, r.purchaseDate.day);
+      final diff = today.difference(d).inDays;
+      if (diff >= 7 && diff < 14 && r.totalAmount > 0) {
+        prev7Total += r.totalAmount;
+      }
+    }
+    final int? deltaPct = prev7Total > 0
+        ? (((current7Total - prev7Total) / prev7Total) * 100).round()
+        : (current7Total > 0 ? 100 : null);
 
     return Scaffold(
       backgroundColor: bg,
@@ -142,30 +160,32 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         children: [
           // ── Month Switcher ───────────────────────────────────────────────
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: spaceXs),
+            padding: const EdgeInsets.symmetric(horizontal: spaceSm, vertical: 2),
             decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: border),
+              color: isDark ? AppColors.surfaceDark : AppColors.softLightFill,
+              borderRadius: BorderRadius.circular(999),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 IconButton(
                   key: const Key('stats-prev-month'),
-                  icon: const Icon(Icons.chevron_left_rounded),
+                  icon: Icon(Icons.chevron_left_rounded, color: textPrimary),
                   onPressed: () => _shiftMonth(-1),
                 ),
                 Text(
                   DateFormat('MMMM yyyy').format(_selectedMonth),
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w600,
                         color: textPrimary,
                       ),
                 ),
                 IconButton(
                   key: const Key('stats-next-month'),
-                  icon: const Icon(Icons.chevron_right_rounded),
+                  icon: Icon(
+                    Icons.chevron_right_rounded,
+                    color: _isCurrentMonth ? textSec.withValues(alpha: 0.4) : textPrimary,
+                  ),
                   onPressed: _isCurrentMonth ? null : () => _shiftMonth(1),
                 ),
               ],
@@ -173,7 +193,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ),
           const SizedBox(height: spaceMd),
 
-          // ── Total Spent (Hero Dark Card matching reference) ────────────────
+          // ── Total Spent (Hero Dark Card) ─────────────────────────────────
           Container(
             padding: const EdgeInsets.all(spaceLg),
             decoration: BoxDecoration(
@@ -189,7 +209,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                       Text('Total spent', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70)),
                       const SizedBox(height: 4),
                       Text(
-                        '${AppConstants.currencyRupee}${overview.totalSpent.toStringAsFixed(2)}',
+                        rupeeFormat.format(overview.totalSpent),
                         style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
@@ -209,7 +229,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                         height: 16.0 + i * 11.0,
                         margin: const EdgeInsets.only(left: 6),
                         decoration: BoxDecoration(
-                          color: i == 3 ? AppColors.accent : Colors.white24,
+                          color: i == 3 ? AppColors.neonCyan : Colors.white24,
                           borderRadius: BorderRadius.circular(4),
                         ),
                       ),
@@ -228,20 +248,23 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   padding: const EdgeInsets.all(spaceMd),
                   decoration: BoxDecoration(
                     color: surface,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: border),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('Level ${game.level} · ${game.xp} XP',
-                          style: TextStyle(fontWeight: FontWeight.bold, color: textPrimary)),
+                          style: TextStyle(fontWeight: FontWeight.w600, color: textPrimary)),
                       const SizedBox(height: spaceSm),
-                      LinearProgressIndicator(
-                        value: game.levelProgress,
-                        minHeight: 6,
-                        color: AppColors.primary,
-                        backgroundColor: border.withValues(alpha: 0.4),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: game.levelProgress,
+                          minHeight: 7,
+                          color: AppColors.primary,
+                          backgroundColor: border.withValues(alpha: 0.45),
+                        ),
                       ),
                     ],
                   ),
@@ -249,15 +272,15 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               ),
               const SizedBox(width: spaceSm),
               Container(
-                padding: const EdgeInsets.all(spaceMd),
+                padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: 18),
                 decoration: BoxDecoration(
                   color: surface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: border),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.local_fire_department_rounded, color: AppColors.warning, size: 22),
+                    const Icon(Icons.local_fire_department_rounded, color: AppColors.warning, size: 20),
                     const SizedBox(width: 4),
                     Text('${game.streakDays}d', style: TextStyle(fontWeight: FontWeight.bold, color: textPrimary)),
                   ],
@@ -267,21 +290,45 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ),
           const SizedBox(height: spaceMd),
 
-          // ── Biggest Category Card ────────────────────────────────────────
+          // ── Biggest Category Insight Banner ──────────────────────────────
           if (overview.categories.isNotEmpty) ...[
-            Container(
-              padding: const EdgeInsets.all(spaceMd),
-              decoration: BoxDecoration(
-                color: surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.primary),
+            InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ExpenseOverviewScreen()),
               ),
-              child: Text(
-                'Your biggest spend is ${overview.categories.first.category} at ${(overview.categories.first.share * 100).toStringAsFixed(0)}%',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: textPrimary,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: 14),
+                decoration: BoxDecoration(
+                  color: AppColors.neonCyan.withValues(alpha: isDark ? 0.14 : 0.10),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.bar_chart_rounded, color: AppColors.neonCyan, size: 22),
+                    const SizedBox(width: spaceSm),
+                    Expanded(
+                      child: RichText(
+                        text: TextSpan(
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textPrimary),
+                          children: [
+                            const TextSpan(text: 'Your biggest spend is '),
+                            TextSpan(
+                              text: overview.categories.first.category,
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            const TextSpan(text: ' at '),
+                            TextSpan(
+                              text: '${(overview.categories.first.share * 100).toStringAsFixed(0)}%',
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
+                    Icon(Icons.chevron_right_rounded, color: textSec, size: 20),
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: spaceMd),
@@ -292,32 +339,81 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             padding: const EdgeInsets.all(spaceMd),
             decoration: BoxDecoration(
               color: surface,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(color: border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Last 7 days', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: textSec)),
-                const SizedBox(height: spaceSm),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Last 7 days',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            color: textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                    if (deltaPct != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppColors.neonCyan.withValues(alpha: isDark ? 0.16 : 0.12),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '${deltaPct >= 0 ? '↑ +' : '↓ '}$deltaPct%',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? AppColors.neonCyan : AppColors.primary,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: spaceMd),
                 SizedBox(
-                  height: 70,
+                  height: 92,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      for (final v in game.last7DaysSpend)
+                      for (int i = 0; i < game.last7DaysSpend.length; i++)
                         Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: FractionallySizedBox(
-                              heightFactor: (v / maxDay).clamp(0.08, 1.0),
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: v > 0 ? AppColors.primary : border.withValues(alpha: 0.4),
-                                  borderRadius: BorderRadius.circular(4),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.bottomCenter,
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                    child: FractionallySizedBox(
+                                      heightFactor: (game.last7DaysSpend[i] / maxDay).clamp(0.14, 1.0),
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: i == 6 && game.last7DaysSpend[i] > 0
+                                              ? AppColors.primary
+                                              : (game.last7DaysSpend[i] > 0
+                                                  ? AppColors.primary.withValues(alpha: 0.65)
+                                                  : border.withValues(alpha: 0.55)),
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
+                              const SizedBox(height: 6),
+                              Text(
+                                DateFormat('E').format(today.subtract(Duration(days: 6 - i))),
+                                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                      color: i == 6 ? textPrimary : textSec,
+                                      fontWeight: i == 6 ? FontWeight.w600 : FontWeight.normal,
+                                    ),
+                              ),
+                            ],
                           ),
                         ),
                     ],
@@ -326,10 +422,44 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               ],
             ),
           ),
-          const SizedBox(height: spaceMd),
+          const SizedBox(height: spaceLg),
 
-          // ── Category Progress Bars ───────────────────────────────────────
+          // ── Spend by Category ────────────────────────────────────────────
           if (overview.categories.isNotEmpty) ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Spend by category',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: textPrimary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ExpenseOverviewScreen()),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                    child: Row(
+                      children: [
+                        Text(
+                          'View all',
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                                color: textSec,
+                                fontWeight: FontWeight.w600,
+                              ),
+                        ),
+                        Icon(Icons.chevron_right_rounded, size: 16, color: textSec),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: spaceSm),
             ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -343,30 +473,57 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   padding: const EdgeInsets.all(spaceMd),
                   decoration: BoxDecoration(
                     color: surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: isTop ? AppColors.primary : border),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: border),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
                     children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(cat.category,
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: isTop ? AppColors.primary : textPrimary)),
-                          ),
-                          Text('${AppConstants.currencyRupee}${cat.amount.toStringAsFixed(2)} ($pct%)',
-                              style: TextStyle(fontWeight: FontWeight.w600, color: textPrimary)),
-                        ],
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(_categoryIcon(cat.category), size: 20, color: textPrimary),
                       ),
-                      const SizedBox(height: spaceSm),
-                      LinearProgressIndicator(
-                        value: cat.share,
-                        minHeight: 6,
-                        color: isTop ? AppColors.primary : textSec.withValues(alpha: 0.4),
-                        backgroundColor: border.withValues(alpha: 0.4),
+                      const SizedBox(width: spaceMd),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    cat.category,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: textPrimary,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  '${rupeeFormat.format(cat.amount)} ($pct%)',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: spaceSm),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: cat.share,
+                                minHeight: 6,
+                                color: isTop ? AppColors.primary : textSec.withValues(alpha: 0.45),
+                                backgroundColor: border.withValues(alpha: 0.45),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -377,25 +534,63 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ],
 
           // ── Badges ───────────────────────────────────────────────────────
-          Text('Badges', style: Theme.of(context).textTheme.titleSmall?.copyWith(color: textPrimary, fontWeight: FontWeight.bold)),
+          Text('Badges', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: textPrimary, fontWeight: FontWeight.bold)),
           const SizedBox(height: spaceSm),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               for (final b in game.badges)
-                Chip(
-                  avatar: Icon(
-                    b.unlocked ? Icons.verified_rounded : Icons.lock_outline_rounded,
-                    size: 16,
-                    color: b.unlocked ? AppColors.primary : textSec,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: border),
                   ),
-                  label: Text(b.name),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        b.unlocked ? Icons.verified_rounded : Icons.lock_outline_rounded,
+                        size: 16,
+                        color: b.unlocked ? AppColors.primary : textSec,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        b.name,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: b.unlocked ? FontWeight.w600 : FontWeight.w500,
+                          color: b.unlocked ? textPrimary : textSec,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
             ],
           ),
         ],
       ),
     );
+  }
+
+  IconData _categoryIcon(String cat) {
+    switch (cat) {
+      case 'Food':
+        return Icons.restaurant_outlined;
+      case 'Electronics':
+        return Icons.devices_outlined;
+      case 'Fashion':
+        return Icons.checkroom_outlined;
+      case 'Grocery':
+        return Icons.local_grocery_store_outlined;
+      case 'Travel':
+        return Icons.directions_car_outlined;
+      case 'Health':
+        return Icons.local_hospital_outlined;
+      default:
+        return Icons.category_outlined;
+    }
   }
 }
