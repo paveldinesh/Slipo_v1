@@ -19,6 +19,8 @@ class OcrBoxLine {
 
 class ParsedBill {
   final double? total;
+  final double? tax;
+  final double? roundOff;
   final String? store;
   final DateTime? date;
   final String category;
@@ -28,6 +30,8 @@ class ParsedBill {
 
   const ParsedBill({
     this.total,
+    this.tax,
+    this.roundOff,
     this.store,
     this.date,
     this.category = 'Other',
@@ -144,26 +148,61 @@ class TotalParser {
     return (val != null && val > 0) ? val : null;
   }
 
+  /// Extracts bottom-most strong total match only (used for Pass B bottom-40% crop).
+  static double? parseStrongTotal(List<String> rows) =>
+      _findBottomMatch(rows, _priority1Total);
+
+  static double? _findBottomMatch(List<String> rows, RegExp pattern) {
+    for (int i = rows.length - 1; i >= 0; i--) {
+      final line = rows[i];
+      if (_skipTotalLine.hasMatch(line)) continue;
+      if (pattern.hasMatch(line)) {
+        final sameLine = _parseLastNumber(line);
+        if (sameLine != null) return sameLine;
+        if (i + 1 < rows.length && !_skipTotalLine.hasMatch(rows[i + 1])) {
+          final nextLine = _parseFirstNumber(rows[i + 1]);
+          if (nextLine != null) return nextLine;
+        }
+      }
+    }
+    return null;
+  }
+
   /// Extracts printed TOTAL (bottom-most strong match, else bottom-most weak match).
   /// Never computes from items.
   static double? parseTotal(List<String> rows) {
-    double? findBottomMatch(RegExp pattern) {
-      for (int i = rows.length - 1; i >= 0; i--) {
-        final line = rows[i];
-        if (_skipTotalLine.hasMatch(line)) continue;
-        if (pattern.hasMatch(line)) {
-          final sameLine = _parseLastNumber(line);
-          if (sameLine != null) return sameLine;
-          if (i + 1 < rows.length && !_skipTotalLine.hasMatch(rows[i + 1])) {
-            final nextLine = _parseFirstNumber(rows[i + 1]);
-            if (nextLine != null) return nextLine;
-          }
+    return _findBottomMatch(rows, _priority1Total) ??
+        _findBottomMatch(rows, _priority2Total);
+  }
+
+  static double? parseTax(List<String> rows) {
+    double sum = 0.0;
+    bool found = false;
+    for (final line in rows) {
+      final lower = line.toLowerCase();
+      if (RegExp(r'\b(cgst|sgst|igst|vat|gst)\b').hasMatch(lower) &&
+          !lower.contains('gstin')) {
+        final val = _parseLastNumber(line);
+        if (val != null) {
+          sum += val;
+          found = true;
         }
       }
-      return null;
     }
+    return found ? double.parse(sum.toStringAsFixed(2)) : null;
+  }
 
-    return findBottomMatch(_priority1Total) ?? findBottomMatch(_priority2Total);
+  static double? parseRoundOff(List<String> rows) {
+    final re = RegExp(r'(-?\d+(?:\.\d{1,2})?)');
+    for (final line in rows) {
+      if (RegExp(r'\bround\s*off\b', caseSensitive: false).hasMatch(line)) {
+        final matches = re.allMatches(line).toList();
+        if (matches.isNotEmpty) {
+          return double.tryParse(matches.last.group(1)!);
+        }
+      }
+    }
+    return null;
   }
 
   static double? amountInWordsToNumber(String? words) {
@@ -316,20 +355,29 @@ class TotalParser {
     return null;
   }
 
-  static ParsedBill parseRows(List<String> rows, {DateTime? now}) {
-    final total = parseTotal(rows);
-    final words = _extractAmountInWords(rows);
+  static ParsedBill parseTwoPass(
+    List<String> passARows,
+    List<String> passBRows, {
+    DateTime? now,
+  }) {
+    final passBStrong = parseStrongTotal(passBRows);
+    final total = passBStrong ?? parseTotal(passARows);
+    final words = _extractAmountInWords(passBRows) ?? _extractAmountInWords(passARows);
     final wordsNum = amountInWordsToNumber(words);
     final checkTotal = total != null && wordsNum != null && (wordsNum - total).abs() > 1.00;
 
-    final storeInfo = _lookupStore(rows);
-    final category = storeInfo.category ?? assignCategory(storeInfo.store, rows);
-    final date = parseDate(rows, now: now);
-    final warrantySignal = total == null && hasWarrantySignal(rows);
-    final warrantyMonths = warrantySignal ? extractWarrantyMonths(rows) : null;
+    final storeInfo = _lookupStore(passARows);
+    final category = storeInfo.category ?? assignCategory(storeInfo.store, passARows);
+    final date = parseDate(passARows, now: now);
+    final tax = parseTax(passARows);
+    final roundOff = parseRoundOff(passARows);
+    final warrantySignal = total == null && hasWarrantySignal(passARows);
+    final warrantyMonths = warrantySignal ? extractWarrantyMonths(passARows) : null;
 
     return ParsedBill(
       total: total,
+      tax: tax,
+      roundOff: roundOff,
       store: storeInfo.store,
       date: date,
       category: category,
@@ -338,4 +386,7 @@ class TotalParser {
       warrantyMonths: warrantyMonths,
     );
   }
+
+  static ParsedBill parseRows(List<String> rows, {DateTime? now}) =>
+      parseTwoPass(rows, const [], now: now);
 }

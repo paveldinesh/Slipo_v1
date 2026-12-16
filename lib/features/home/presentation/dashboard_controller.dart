@@ -61,6 +61,11 @@ class DashboardStats {
   });
 }
 
+final homeTotalsProvider = Provider<HomeTotals>((ref) {
+  final receipts = ref.watch(dashboardReceiptsProvider).value ?? const <ReceiptModel>[];
+  return computeHomeTotals(receipts);
+});
+
 final dashboardStatsProvider = Provider<DashboardStats>((ref) {
   final receipts = ref.watch(dashboardReceiptsProvider).value ?? [];
   final now = DateTime.now();

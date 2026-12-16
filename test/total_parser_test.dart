@@ -1,16 +1,21 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image/image.dart' as img;
 import 'package:receiptvault_flutter/core/widgets/bottom_nav_bar.dart';
 import 'package:receiptvault_flutter/features/analytics/presentation/expense_overview_screen.dart';
 import 'package:receiptvault_flutter/features/auth/data/auth_repository.dart';
 import 'package:receiptvault_flutter/features/auth/domain/user_model.dart';
+import 'package:receiptvault_flutter/features/auth/presentation/login_screen.dart';
 import 'package:receiptvault_flutter/features/home/presentation/dashboard_controller.dart';
 import 'package:receiptvault_flutter/features/receipt/data/receipt_repository.dart';
 import 'package:receiptvault_flutter/features/receipt/domain/receipt_model.dart';
+import 'package:receiptvault_flutter/features/receipt/presentation/receipt_details_screen.dart';
 import 'package:receiptvault_flutter/features/receipt/presentation/receipt_preview_screen.dart';
+import 'package:receiptvault_flutter/features/scan/data/scan_image_service.dart';
 import 'package:receiptvault_flutter/features/scan/parsing/total_parser.dart';
 import 'package:receiptvault_flutter/features/scan/presentation/scan_reading_screen.dart';
 
@@ -32,6 +37,8 @@ class _FakeAuthRepository implements AuthRepository {
   Stream<UserModel?> get authStateChanges => const Stream.empty();
   @override
   Future<UserModel?> signIn(String email, String password) async => null;
+  @override
+  Future<UserModel?> signInWithGoogle() async => null;
   @override
   Future<UserModel?> signUp(String email, String password, String name) async => null;
   @override
@@ -117,6 +124,35 @@ void main() {
         equals(500.00),
       );
       expect(TotalParser.parseTotal(['Round Off -0.42', 'Total Tax 38.92']), isNull);
+    });
+
+    test('Bottom-crop match beats full-photo match and Net Amount 2129.00 gives 2129.00', () {
+      final twoPass = TotalParser.parseTwoPass(
+        ['Total 1900.00'],
+        ['Net Amount 2129.00'],
+      );
+      expect(twoPass.total, equals(2129.00));
+    });
+  });
+
+  group('Image resize capping', () {
+    test('300px stays <= 300px and 4000px caps to 1600px long side', () async {
+      final dir = Directory.systemTemp.createTempSync('img_cap_test_');
+      try {
+        final small = img.Image(width: 300, height: 200);
+        final smallFile = File('${dir.path}/small.jpg')..writeAsBytesSync(img.encodeJpg(small));
+        final smallOut = await ScanImageService.prepareForUpload(smallFile);
+        final smallDecoded = img.decodeImage(smallOut.readAsBytesSync())!;
+        expect(smallDecoded.width, equals(300));
+
+        final large = img.Image(width: 4000, height: 3000);
+        final largeFile = File('${dir.path}/large.jpg')..writeAsBytesSync(img.encodeJpg(large));
+        final largeOut = await ScanImageService.prepareForUpload(largeFile);
+        final largeDecoded = img.decodeImage(largeOut.readAsBytesSync())!;
+        expect(largeDecoded.width, equals(1600));
+      } finally {
+        if (dir.existsSync()) dir.deleteSync(recursive: true);
+      }
     });
   });
 
@@ -298,6 +334,55 @@ void main() {
       expect(find.text("Couldn't read the bill"), findsOneWidget);
       expect(find.text('Retake'), findsOneWidget);
       expect(find.text('Enter manually'), findsOneWidget);
+    });
+
+    testWidgets('Google button is present on sign-in page', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
+          ],
+          child: const MaterialApp(home: LoginScreen()),
+        ),
+      );
+      expect(find.byKey(const Key('google-sign-in-button')), findsOneWidget);
+      expect(find.text('Continue with Google'), findsOneWidget);
+    });
+
+    testWidgets('Ticket details shows receipt ID and total', (tester) async {
+      final now = DateTime(2026, 12, 16);
+      final receipt = ReceiptModel(
+        id: 'SLP-ABC123',
+        merchant: 'DHE PUTTU',
+        category: 'Food',
+        purchaseDate: now,
+        currency: '₹',
+        subtotal: 778.08,
+        tax: 38.92,
+        totalAmount: 817.00,
+        paymentMethod: 'UPI',
+        invoiceNumber: '',
+        products: const [],
+        createdAt: now,
+        updatedAt: now,
+        userId: 'u1',
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            dashboardReceiptsProvider.overrideWith((ref) => Stream.value([receipt])),
+          ],
+          child: const MaterialApp(
+            home: ReceiptDetailsScreen(receiptId: 'SLP-ABC123'),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+
+      expect(find.text('ID: SLP-ABC123'), findsWidgets);
+      expect(find.textContaining('817.00'), findsWidgets);
     });
   });
 }

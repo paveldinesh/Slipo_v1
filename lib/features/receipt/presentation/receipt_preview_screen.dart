@@ -122,7 +122,13 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
           body: InteractiveViewer(
             minScale: 0.5,
             maxScale: 5.0,
-            child: Center(child: Image.file(File(path), fit: BoxFit.contain)),
+            child: Center(
+              child: Image.file(
+                File(path),
+                fit: BoxFit.contain,
+                cacheWidth: 1200,
+              ),
+            ),
           ),
         ),
       ),
@@ -178,14 +184,17 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
       final total = _saveAsWarranty ? 0.0 : (rawTotal ?? 0.0);
       final store = _storeCtrl.text.trim().isNotEmpty ? _storeCtrl.text.trim() : 'Unknown Store';
 
+      final tax = widget.parsedBill?.tax ?? 0.0;
+      final shortId = 'SLP-${now.millisecondsSinceEpoch.toRadixString(36).toUpperCase().padLeft(6, '0').substring(0, 6)}';
+
       final receipt = ReceiptModel(
-        id: now.millisecondsSinceEpoch.toString(),
+        id: shortId,
         merchant: store,
         category: _saveAsWarranty ? 'Electronics' : _category,
         purchaseDate: _hasConfirmedDate ? _selectedDate : now,
         currency: AppConstants.currencyRupee,
-        subtotal: total,
-        tax: 0.0,
+        subtotal: total > tax ? total - tax : total,
+        tax: tax,
         totalAmount: total,
         paymentMethod: 'UPI',
         invoiceNumber: '',
@@ -295,7 +304,8 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                     borderRadius: BorderRadius.circular(11),
                     child: Image.file(
                       File(widget.imagePath!),
-                      fit: BoxFit.contain,
+                      fit: BoxFit.cover,
+                      cacheWidth: 300,
                       errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.receipt_long_outlined)),
                     ),
                   ),

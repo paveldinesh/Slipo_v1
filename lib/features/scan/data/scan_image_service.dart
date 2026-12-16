@@ -90,6 +90,27 @@ String _prepareUploadSync(String originalPath) {
   }
 }
 
+String _prepareBottomCropSync(String originalPath) {
+  try {
+    final bytes = File(originalPath).readAsBytesSync();
+    final decoded = img.decodeImage(bytes);
+    if (decoded == null) return originalPath;
+
+    final startY = (decoded.height * 0.60).round();
+    final cropH = max(1, decoded.height - startY);
+    final cropped = img.copyCrop(decoded, x: 0, y: startY, width: decoded.width, height: cropH);
+    final upscaled = cropped.width < 1200 ? img.copyResize(cropped, width: 1200) : cropped;
+    img.grayscale(upscaled);
+    img.adjustColor(upscaled, contrast: 1.3);
+
+    final outPath = '${originalPath}_bottom40.jpg';
+    File(outPath).writeAsBytesSync(img.encodeJpg(upscaled, quality: 85));
+    return outPath;
+  } catch (_) {
+    return originalPath;
+  }
+}
+
 class ScanImageService {
   static Future<ImageQualityResult> checkQuality(File file) async {
     try {
@@ -109,24 +130,25 @@ class ScanImageService {
     }
   }
 
-  /// Runs on-device ML Kit OCR on the 1600px JPEG-85 image and parses TOTAL, STORE, DATE, CATEGORY.
+  /// Runs 2-pass on-device ML Kit OCR (full photo + bottom-40% crop) and parses TOTAL, STORE, DATE, CATEGORY.
   static Future<ParsedBill> recognizeAndParse(File file) async {
     final prepared = await prepareForUpload(file);
+    final bottomCropPath = await compute(_prepareBottomCropSync, file.path);
     final recognizer = TextRecognizer(script: TextRecognitionScript.latin);
     try {
-      final recognized = await recognizer.processImage(InputImage.fromFile(prepared));
-      final boxLines = <OcrBoxLine>[
-        for (final block in recognized.blocks)
-          for (final line in block.lines)
-            OcrBoxLine(
-              text: line.text,
-              left: line.boundingBox.left,
-              top: line.boundingBox.top,
-              bottom: line.boundingBox.bottom,
-            ),
-      ];
-      final rows = TotalParser.rebuildRowsFromBoxes(boxLines);
-      return TotalParser.parseRows(rows);
+      final passARec = await recognizer.processImage(InputImage.fromFile(prepared));
+      final passBRec = await recognizer.processImage(InputImage.fromFile(File(bottomCropPath)));
+      List<String> toRows(RecognizedText r) => TotalParser.rebuildRowsFromBoxes([
+            for (final block in r.blocks)
+              for (final line in block.lines)
+                OcrBoxLine(
+                  text: line.text,
+                  left: line.boundingBox.left,
+                  top: line.boundingBox.top,
+                  bottom: line.boundingBox.bottom,
+                ),
+          ]);
+      return TotalParser.parseTwoPass(toRows(passARec), toRows(passBRec));
     } finally {
       await recognizer.close();
     }

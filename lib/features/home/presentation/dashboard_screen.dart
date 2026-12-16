@@ -132,7 +132,12 @@ class DashboardScreen extends ConsumerWidget {
                       ),
                     )
                   else
-                    ...s.recentReceipts.map((r) => _Row(r)),
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: s.recentReceipts.length,
+                      itemBuilder: (_, idx) => _Row(s.recentReceipts[idx]),
+                    ),
                 ]),
               ),
             ),

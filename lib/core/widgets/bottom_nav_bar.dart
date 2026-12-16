@@ -13,22 +13,27 @@ class MainShell extends StatelessWidget {
       final active = loc.startsWith(path);
       return Tooltip(
         message: label,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        child: SizedBox(
+          width: 48,
+          height: 48,
           child: InkWell(
             borderRadius: BorderRadius.circular(24),
             onTap: () => context.go(path),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: EdgeInsets.symmetric(horizontal: active ? 14 : 12, vertical: 10),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                color: active ? Colors.white.withValues(alpha: 0.14) : Colors.transparent,
-              ),
-              child: Icon(
-                icon,
-                size: 24,
-                color: active ? Colors.white : AppColors.navBarInactiveIcon,
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 48,
+                height: 40,
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  color: active ? Colors.white.withValues(alpha: 0.14) : Colors.transparent,
+                ),
+                child: Icon(
+                  icon,
+                  size: 24,
+                  color: active ? Colors.white : AppColors.navBarInactiveIcon,
+                ),
               ),
             ),
           ),
@@ -41,7 +46,7 @@ class MainShell extends StatelessWidget {
       body: child,
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Container(
             height: 64,
             decoration: BoxDecoration(

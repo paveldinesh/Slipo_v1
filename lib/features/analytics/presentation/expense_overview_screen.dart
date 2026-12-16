@@ -170,55 +170,60 @@ class _ExpenseOverviewScreenState extends ConsumerState<ExpenseOverviewScreen> {
               ),
             )
           else
-            ...overview.categories.asMap().entries.map((entry) {
-              final isTop = entry.key == 0;
-              final cat = entry.value;
-              final pct = (cat.share * 100).toStringAsFixed(0);
-              return Container(
-                margin: const EdgeInsets.only(bottom: spaceSm),
-                padding: const EdgeInsets.all(spaceMd),
-                decoration: BoxDecoration(
-                  color: surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: isTop ? AppColors.primary : border),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            cat.category,
+            ListView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: overview.categories.length,
+              itemBuilder: (_, index) {
+                final isTop = index == 0;
+                final cat = overview.categories[index];
+                final pct = (cat.share * 100).toStringAsFixed(0);
+                return Container(
+                  margin: const EdgeInsets.only(bottom: spaceSm),
+                  padding: const EdgeInsets.all(spaceMd),
+                  decoration: BoxDecoration(
+                    color: surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: isTop ? AppColors.primary : border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              cat.category,
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                    color: isTop ? AppColors.primary : textPrimary,
+                                  ),
+                            ),
+                          ),
+                          Text(
+                            '${AppConstants.currencyRupee}${cat.amount.toStringAsFixed(2)} ($pct%)',
                             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: isTop ? AppColors.primary : textPrimary,
+                                  fontWeight: FontWeight.w600,
+                                  color: textPrimary,
                                 ),
                           ),
-                        ),
-                        Text(
-                          '${AppConstants.currencyRupee}${cat.amount.toStringAsFixed(2)} ($pct%)',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                                color: textPrimary,
-                              ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: spaceSm),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: cat.share,
-                        minHeight: 6,
-                        color: isTop ? AppColors.primary : textSec.withValues(alpha: 0.4),
-                        backgroundColor: border.withValues(alpha: 0.4),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-              );
-            }),
+                      const SizedBox(height: spaceSm),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: cat.share,
+                          minHeight: 6,
+                          color: isTop ? AppColors.primary : textSec.withValues(alpha: 0.4),
+                          backgroundColor: border.withValues(alpha: 0.4),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
         ],
       ),
     );

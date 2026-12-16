@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../data/receipt_repository.dart';
@@ -261,7 +262,14 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                       Text('TOTAL', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec, letterSpacing: 0.5)),
                     ]),
                   const SizedBox(height: spaceSm),
-                  Divider(color: outline, thickness: 1, height: 1),
+                  SvgPicture.asset(
+                    'assets/svg/ticket_divider.svg',
+                    width: double.infinity,
+                    height: 4,
+                    colorFilter: ColorFilter.mode(outline, BlendMode.srcIn),
+                  ),
+                  const SizedBox(height: spaceSm),
+                  Text('ID: ${receipt.id}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
                   const SizedBox(height: spaceSm),
 
                   // Items
@@ -281,7 +289,14 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                           style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700, color: textPrimary)),
                       ]))),
 
-                  Divider(color: outline, thickness: 1, height: 1),
+                  SvgPicture.asset(
+                    'assets/svg/ticket_divider.svg',
+                    width: double.infinity,
+                    height: 4,
+                    colorFilter: ColorFilter.mode(outline, BlendMode.srcIn),
+                  ),
+                  const SizedBox(height: spaceSm),
+                  Text('ID: ${receipt.id}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
                   const SizedBox(height: spaceSm),
 
                   // Subtotal / Tax / Total

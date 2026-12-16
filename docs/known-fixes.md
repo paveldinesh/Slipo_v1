@@ -13,6 +13,10 @@ Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`
 
 ## Resolved
 
+- [2026-12-16] `total_parser.dart` & `scan_image_service.dart` — added 2-pass OCR (bottom-40% 1200px grayscale/contrast crop) plus `tax` and `roundOff` extraction.
+- [2026-12-16] `receipt_details_screen.dart`, `receipt_preview_screen.dart`, & `assets/svg/` — added `SLP-` short IDs, `ticket_divider.svg`/`ticket_notch.svg`, and capped image decoding (`300px`/`1200px`).
+- [2026-12-16] `bottom_nav_bar.dart`, `expense_overview_screen.dart`, `dashboard_controller.dart`, & `dashboard_screen.dart` — fixed-slot icons-only nav bar, `ListView.builder` lazy lists, and separate `homeTotalsProvider`.
+- [2026-12-16] `pubspec.yaml`, `auth_repository.dart`, `login_screen.dart`, & `total_parser_test.dart` — added `google_sign_in` (`Continue with Google`), `DEVELOPER_ERROR` note, and full test coverage.
 - [2026-12-15] `profile_screen.dart` & `splash_screen.dart` — restored non-scan UI screens from `origin/main`.
 - [2026-12-15] `total_parser.dart` — updated strong/weak/excluded total labels (`Grand Total`..`Total a Pagar`, `Round Off`/`Total Tax` excluded).
 - [2026-12-15] `receipt_preview_screen.dart` & `receipt_details_screen.dart` — fixed reactive Save enablement, added `existingReceipt` edit support, and updated Details bottom bar to `Edit` / `Retake`.

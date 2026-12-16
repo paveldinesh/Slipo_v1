@@ -1,12 +1,16 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../domain/user_model.dart';
 
 abstract class AuthRepository {
   Stream<UserModel?> get authStateChanges;
   Future<UserModel?> signIn(String email, String password);
+  Future<UserModel?> signInWithGoogle();
   Future<UserModel?> signUp(String email, String password, String name);
   Future<void> signOut();
   UserModel? get currentUser;
@@ -92,6 +96,44 @@ class FirebaseAuthRepository implements AuthRepository {
       await prefs.setString('mock_user_name', displayName);
       _localAuthController.add(_mockUser);
       return _mockUser;
+    }
+  }
+
+  @override
+  Future<UserModel?> signInWithGoogle() async {
+    if (!_isFirebaseAvailable) {
+      _mockUser = const UserModel(
+        uid: 'google_mock_user',
+        email: 'google@slipo.app',
+        displayName: 'Google User',
+      );
+      _localAuthController.add(_mockUser);
+      return _mockUser;
+    }
+    try {
+      final account = await GoogleSignIn().signIn();
+      if (account == null) return null;
+      final auth = await account.authentication;
+      final credential = GoogleAuthProvider.credential(
+        accessToken: auth.accessToken,
+        idToken: auth.idToken,
+      );
+      final userCred = await _firebaseAuth!.signInWithCredential(credential);
+      final user = userCred.user;
+      if (user == null) return null;
+      return UserModel(
+        uid: user.uid,
+        email: user.email ?? '',
+        displayName: user.displayName,
+        photoUrl: user.photoURL,
+      );
+    } on PlatformException catch (e) {
+      // DEVELOPER_ERROR (code 10): add the Android SHA-1 fingerprint in Firebase project settings.
+      debugPrint('Google sign-in PlatformException (${e.code}): ${e.message}');
+      throw Exception('Google sign-in failed. Try again.');
+    } catch (e) {
+      debugPrint('Google sign-in failed: $e');
+      throw Exception('Google sign-in failed. Try again.');
     }
   }
 
