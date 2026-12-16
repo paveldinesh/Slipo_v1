@@ -145,3 +145,6 @@ Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`
 - Camera & grayscale: 88% guide frame with 16px padding, grayscale + contrast boost, low-confidence "Check total" flag
 - Review screen: 0.00 allowed as "needs review", local-first save + background Firestore sync
 - Google sign-in: Continue with Google (assets/icons/google_g.svg), DEVELOPER_ERROR code 10 message + SHA-1 comment
+- Removed document scanner UI from Add flow; one camera on Scan screen
+- Replaced QR code with Code 128 barcode (barcode_widget 2.0.4) on Receipt details ticket
+- Restored Delete button in Receipt details 3-button bottom bar (Edit, Retake, Delete)

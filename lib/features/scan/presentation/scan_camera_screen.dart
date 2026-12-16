@@ -2,7 +2,6 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_mlkit_document_scanner/google_mlkit_document_scanner.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../core/constants/spacing.dart';
 import '../../../theme/app_colors.dart';
@@ -108,28 +107,6 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> with WidgetsBinding
     } catch (_) {}
   }
 
-  Future<String?> _tryDocumentScanner() async {
-    if (!Platform.isAndroid) return null;
-    try {
-      final scanner = DocumentScanner(
-        options: DocumentScannerOptions(
-          documentFormat: DocumentFormat.jpeg,
-          mode: ScannerMode.filter,
-          pageLimit: 1,
-          isGalleryImport: false,
-        ),
-      );
-      final result = await scanner.scanDocument();
-      await scanner.close();
-      if (result.images.isNotEmpty) {
-        return result.images.first;
-      }
-    } catch (_) {
-      // Fall back to camera.
-    }
-    return null;
-  }
-
   Future<void> _capturePhoto() async {
     if (_isCapturing) return;
     setState(() {
@@ -144,15 +121,12 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> with WidgetsBinding
       if (widget.onCaptureOverride != null) {
         path = await widget.onCaptureOverride!();
       } else {
-        path = await _tryDocumentScanner();
-        if (path == null) {
-          if (_cameraController == null || !_cameraController!.value.isInitialized) {
-            await _initializeCamera();
-          }
-          if (_cameraController != null && _cameraController!.value.isInitialized) {
-            final shot = await _cameraController!.takePicture();
-            path = shot.path;
-          }
+        if (_cameraController == null || !_cameraController!.value.isInitialized) {
+          await _initializeCamera();
+        }
+        if (_cameraController != null && _cameraController!.value.isInitialized) {
+          final shot = await _cameraController!.takePicture();
+          path = shot.path;
         }
       }
       if (!mounted || path == null) return;

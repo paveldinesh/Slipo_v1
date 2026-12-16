@@ -1,14 +1,11 @@
 import 'dart:io';
-import 'dart:ui' as ui;
+import 'package:barcode_widget/barcode_widget.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:qr_flutter/qr_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 import '../data/receipt_repository.dart';
 import '../domain/receipt_model.dart';
 import '../../home/presentation/dashboard_controller.dart';
@@ -16,12 +13,7 @@ import '../../../widgets/receipt_ui.dart';
 import '../../../theme/app_colors.dart';
 import '../../../core/constants/spacing.dart';
 
-
-/// Encodes only receipt ID, total, store, date, and category into a short text QR payload.
-String buildReceiptQrPayload(ReceiptModel r) {
-  final dateStr = DateFormat('yyyy-MM-dd').format(r.purchaseDate);
-  return 'ID:${r.id}|STORE:${r.merchant}|TOTAL:${r.totalAmount.toStringAsFixed(2)}|DATE:$dateStr|CAT:${r.category}';
-}
+enum BillPhotoStyle { original, enhanced, grayscale, blurBackdrop }
 
 class ReceiptDetailsScreen extends ConsumerStatefulWidget {
   final String receiptId;
@@ -33,28 +25,21 @@ class ReceiptDetailsScreen extends ConsumerStatefulWidget {
 }
 
 class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
-  final GlobalKey _qrKey = GlobalKey();
-
-  Future<void> _shareQr(ReceiptModel receipt) async {
-    try {
-      final boundary = _qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-      if (boundary != null) {
-        final image = await boundary.toImage(pixelRatio: 2.0);
-        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-        if (byteData != null) {
-          final file = File('${Directory.systemTemp.path}/${receipt.id}_qr.png');
-          await file.writeAsBytes(byteData.buffer.asUint8List());
-          await Share.shareXFiles([XFile(file.path)], text: '${receipt.merchant} - ₹${receipt.totalAmount.toStringAsFixed(2)}');
-          return;
-        }
-      }
-      await Share.share(buildReceiptQrPayload(receipt));
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not share receipt')),
-        );
-      }
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref, ReceiptModel receipt) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete receipt?'),
+        content: Text('Delete "${receipt.merchant}"?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete')),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) {
+      await ref.read(receiptRepositoryProvider).deleteReceipt(receipt.id);
+      if (context.mounted) context.pop();
     }
   }
 
@@ -197,12 +182,12 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                 })),
             Expanded(
               child: _ActionButton(
-                icon: Icons.share_outlined,
-                label: 'Share',
-                color: textPrimary,
+                icon: Icons.delete_outline_rounded,
+                label: 'Delete',
+                color: AppColors.error,
                 onTap: () {
                   HapticFeedback.lightImpact();
-                  _shareQr(receipt);
+                  _confirmDelete(context, ref, receipt);
                 })),
           ])),
       body: SingleChildScrollView(
@@ -325,18 +310,13 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(spaceSm),
                         color: Colors.white,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            QrImageView(
-                              data: buildReceiptQrPayload(receipt),
-                              size: 110,
-                            ),
-                            Text(
-                              '${receipt.merchant} · ₹${receipt.totalAmount.toStringAsFixed(2)}',
-                              style: const TextStyle(fontSize: 10, color: Colors.black87),
-                            ),
-                          ],
+                        child: BarcodeWidget(
+                          barcode: Barcode.code128(),
+                          data: receipt.id,
+                          drawText: false,
+                          height: 56,
+                          width: double.infinity,
+                          color: Colors.black,
                         ),
                       ),
                     ),
@@ -379,18 +359,13 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(spaceSm),
                         color: Colors.white,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            QrImageView(
-                              data: buildReceiptQrPayload(receipt),
-                              size: 110,
-                            ),
-                            Text(
-                              '${receipt.merchant} · ₹${receipt.totalAmount.toStringAsFixed(2)}',
-                              style: const TextStyle(fontSize: 10, color: Colors.black87),
-                            ),
-                          ],
+                        child: BarcodeWidget(
+                          barcode: Barcode.code128(),
+                          data: receipt.id,
+                          drawText: false,
+                          height: 56,
+                          width: double.infinity,
+                          color: Colors.black,
                         ),
                       ),
                     ),
