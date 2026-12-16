@@ -18,6 +18,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   String? _selectedCategory;
   String _dateFilter = 'All';
+  bool _showAllTime = false;
   final Set<String> _removedIds = {};
 
   List<ReceiptModel> _applyFilters(List<ReceiptModel> list) {
@@ -101,7 +102,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   bottom: false,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Text('ReceiptVault', style: t.titleLarge),
+                      Text('Slipo', style: t.titleLarge),
                       const Spacer(),
                       IconButton.filledTonal(
                         tooltip: 'Profile',
@@ -116,12 +117,30 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Spent in ${DateFormat('MMMM').format(DateTime.now())}', style: t.bodyMedium),
+                          Row(children: [
+                            Text(
+                              _showAllTime ? 'Spent all time' : 'Spent in ${DateFormat('MMMM yyyy').format(DateTime.now())}',
+                              style: t.bodyMedium,
+                            ),
+                            const Spacer(),
+                            ChoiceChip(
+                              label: const Text('All time'),
+                              selected: _showAllTime,
+                              onSelected: (v) => setState(() => _showAllTime = v),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ]),
                           const SizedBox(height: 8),
-                          if (s.totalSpendMonth > 0)
-                            AmountText(s.totalSpendMonth, style: t.displayLarge!)
-                          else
-                            Text('No total yet', style: t.displayLarge),
+                          Builder(builder: (_) {
+                            final allTimeTotal = s.recentReceipts
+                                .where((r) => (r.warrantyMonths ?? 0) == 0 && r.totalAmount > 0)
+                                .fold<double>(0, (sum, r) => sum + r.totalAmount);
+                            final displayAmount = _showAllTime ? allTimeTotal : s.totalSpendMonth;
+                            if (displayAmount > 0) {
+                              return AmountText(displayAmount, style: t.displayLarge!);
+                            }
+                            return Text('No total yet', style: t.displayLarge);
+                          }),
                           const SizedBox(height: 4),
                           Text(
                             s.totalSpendYear > 0
