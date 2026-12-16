@@ -46,9 +46,10 @@ class MainShell extends StatelessWidget {
       body: child,
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Container(
             height: 64,
+            padding: const EdgeInsets.symmetric(horizontal: 24),
             decoration: BoxDecoration(
               color: AppColors.navBarBackground,
               borderRadius: BorderRadius.circular(32),
@@ -61,10 +62,12 @@ class MainShell extends StatelessWidget {
               ],
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 item(Icons.home_rounded, 'Home', '/home'),
+                const SizedBox(width: 24),
                 item(Icons.bar_chart_rounded, 'Stats', '/analytics'),
+                const SizedBox(width: 24),
                 Tooltip(
                   message: 'Scan receipt',
                   child: ConstrainedBox(
@@ -91,7 +94,9 @@ class MainShell extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(width: 24),
                 item(Icons.search_rounded, 'Search', '/search'),
+                const SizedBox(width: 24),
                 item(Icons.shield_rounded, 'Warranty', '/warranty'),
               ],
             ),

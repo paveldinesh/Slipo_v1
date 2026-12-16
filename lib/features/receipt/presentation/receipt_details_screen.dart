@@ -1,10 +1,14 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 import '../data/receipt_repository.dart';
 import '../domain/receipt_model.dart';
 import '../../home/presentation/dashboard_controller.dart';
@@ -12,6 +16,12 @@ import '../../../widgets/receipt_ui.dart';
 import '../../../theme/app_colors.dart';
 import '../../../core/constants/spacing.dart';
 
+
+/// Encodes only receipt ID, total, store, date, and category into a short text QR payload.
+String buildReceiptQrPayload(ReceiptModel r) {
+  final dateStr = DateFormat('yyyy-MM-dd').format(r.purchaseDate);
+  return 'ID:${r.id}|STORE:${r.merchant}|TOTAL:${r.totalAmount.toStringAsFixed(2)}|DATE:$dateStr|CAT:${r.category}';
+}
 
 class ReceiptDetailsScreen extends ConsumerStatefulWidget {
   final String receiptId;
@@ -23,6 +33,31 @@ class ReceiptDetailsScreen extends ConsumerStatefulWidget {
 }
 
 class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
+  final GlobalKey _qrKey = GlobalKey();
+
+  Future<void> _shareQr(ReceiptModel receipt) async {
+    try {
+      final boundary = _qrKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary != null) {
+        final image = await boundary.toImage(pixelRatio: 2.0);
+        final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (byteData != null) {
+          final file = File('${Directory.systemTemp.path}/${receipt.id}_qr.png');
+          await file.writeAsBytes(byteData.buffer.asUint8List());
+          await Share.shareXFiles([XFile(file.path)], text: '${receipt.merchant} - ₹${receipt.totalAmount.toStringAsFixed(2)}');
+          return;
+        }
+      }
+      await Share.share(buildReceiptQrPayload(receipt));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not share receipt')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final receiptId = widget.receiptId;
@@ -160,6 +195,15 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                   HapticFeedback.lightImpact();
                   context.push('/scan');
                 })),
+            Expanded(
+              child: _ActionButton(
+                icon: Icons.share_outlined,
+                label: 'Share',
+                color: textPrimary,
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  _shareQr(receipt);
+                })),
           ])),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(spaceLg, spaceSm, spaceLg, spaceLg),
@@ -270,7 +314,33 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                     colorFilter: ColorFilter.mode(outline, BlendMode.srcIn),
                   ),
                   const SizedBox(height: spaceSm),
-                  Text('ID: ${receipt.id}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                  Text('Receipt ID: ${receipt.id}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                  if (receipt.products.isNotEmpty)
+                    Text('${receipt.products.length} items', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                  if (receipt.invoiceNumber.trim().isNotEmpty)
+                    Text('Invoice: ${receipt.invoiceNumber}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                  const SizedBox(height: spaceMd),
+                  Center(
+                    child: RepaintBoundary(
+                      child: Container(
+                        padding: const EdgeInsets.all(spaceSm),
+                        color: Colors.white,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            QrImageView(
+                              data: buildReceiptQrPayload(receipt),
+                              size: 110,
+                            ),
+                            Text(
+                              '${receipt.merchant} · ₹${receipt.totalAmount.toStringAsFixed(2)}',
+                              style: const TextStyle(fontSize: 10, color: Colors.black87),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: spaceSm),
 
                   // Items
@@ -298,7 +368,33 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                     colorFilter: ColorFilter.mode(outline, BlendMode.srcIn),
                   ),
                   const SizedBox(height: spaceSm),
-                  Text('ID: ${receipt.id}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                  Text('Receipt ID: ${receipt.id}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                  if (receipt.products.isNotEmpty)
+                    Text('${receipt.products.length} items', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                  if (receipt.invoiceNumber.trim().isNotEmpty)
+                    Text('Invoice: ${receipt.invoiceNumber}', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
+                  const SizedBox(height: spaceMd),
+                  Center(
+                    child: RepaintBoundary(
+                      child: Container(
+                        padding: const EdgeInsets.all(spaceSm),
+                        color: Colors.white,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            QrImageView(
+                              data: buildReceiptQrPayload(receipt),
+                              size: 110,
+                            ),
+                            Text(
+                              '${receipt.merchant} · ₹${receipt.totalAmount.toStringAsFixed(2)}',
+                              style: const TextStyle(fontSize: 10, color: Colors.black87),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: spaceSm),
 
                   // Subtotal / Tax / Total

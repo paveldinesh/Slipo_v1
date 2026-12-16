@@ -3,15 +3,74 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'dashboard_controller.dart';
+import '../../receipt/data/receipt_repository.dart';
 import '../../receipt/domain/receipt_model.dart';
 import '../../../core/theme/colors.dart';
 import '../../../widgets/receipt_ui.dart';
 
-class DashboardScreen extends ConsumerWidget {
+class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  String? _selectedCategory;
+  String _dateFilter = 'All';
+  final Set<String> _removedIds = {};
+
+  List<ReceiptModel> _applyFilters(List<ReceiptModel> list) {
+    final now = DateTime.now();
+    return list.where((r) {
+      if (_removedIds.contains(r.id)) return false;
+      if (_selectedCategory != null && r.category != _selectedCategory) return false;
+      if (_dateFilter == '7d' && now.difference(r.purchaseDate).inDays > 7) return false;
+      if (_dateFilter == '30d' && now.difference(r.purchaseDate).inDays > 30) return false;
+      if (_dateFilter == 'Month' &&
+          (r.purchaseDate.year != now.year || r.purchaseDate.month != now.month)) {
+        return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  Future<void> _confirmRemove(ReceiptModel r) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Remove receipt?'),
+        content: Text('Remove "${receiptTitle(r)}" from your vault?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _removedIds.add(r.id));
+    final repo = ref.read(receiptRepositoryProvider);
+    await repo.deleteReceipt(r.id);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Removed "${receiptTitle(r)}"'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            await repo.addReceipt(r);
+            if (mounted) {
+              setState(() => _removedIds.remove(r.id));
+              ref.invalidate(dashboardReceiptsProvider);
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final async = ref.watch(dashboardReceiptsProvider);
     final s = ref.watch(dashboardStatsProvider);
     final theme = Theme.of(context);
@@ -110,34 +169,97 @@ class DashboardScreen extends ConsumerWidget {
                   Row(children: [
                     Text('Recent receipts', style: t.titleLarge),
                     const Spacer(),
+                    PopupMenuButton<String>(
+                      icon: const Icon(Icons.filter_list_rounded, size: 20),
+                      tooltip: 'Filter receipts',
+                      onSelected: (v) {
+                        setState(() {
+                          if (v.startsWith('cat:')) {
+                            _selectedCategory = v.substring(4);
+                          } else if (v.startsWith('date:')) {
+                            _dateFilter = v.substring(5);
+                          }
+                        });
+                      },
+                      itemBuilder: (_) {
+                        final cats = s.recentReceipts.map((r) => r.category).toSet().toList()..sort();
+                        return [
+                          const PopupMenuItem(enabled: false, child: Text('Date range')),
+                          const PopupMenuItem(value: 'date:All', child: Text('All dates')),
+                          const PopupMenuItem(value: 'date:7d', child: Text('Last 7 days')),
+                          const PopupMenuItem(value: 'date:30d', child: Text('Last 30 days')),
+                          const PopupMenuItem(value: 'date:Month', child: Text('This month')),
+                          if (cats.isNotEmpty) ...[
+                            const PopupMenuDivider(),
+                            const PopupMenuItem(enabled: false, child: Text('Category')),
+                            ...cats.map((c) => PopupMenuItem(value: 'cat:$c', child: Text(c))),
+                          ],
+                        ];
+                      },
+                    ),
                     TextButton(onPressed: () => context.go('/search'), child: const Text('View all')),
                   ]),
-                  const SizedBox(height: 8),
-                  if (s.recentReceipts.isEmpty)
+                  if (_selectedCategory != null || _dateFilter != 'All')
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 40),
-                      child: Center(
-                        child: Column(children: [
-                          const Icon(Icons.receipt_long_rounded, size: 40),
-                          const SizedBox(height: 12),
-                          Text('Your vault is empty', style: t.titleMedium),
-                          const SizedBox(height: 4),
-                          Text('Scan a receipt to get started', style: t.bodyMedium),
-                          const SizedBox(height: 16),
-                          FilledButton(
-                            onPressed: () => context.push('/scan'),
-                            child: const Text('Scan a receipt'),
+                      padding: const EdgeInsets.only(top: 6, bottom: 4),
+                      child: Wrap(spacing: 8, runSpacing: 4, children: [
+                        if (_selectedCategory != null)
+                          InputChip(
+                            label: Text(_selectedCategory!),
+                            onDeleted: () => setState(() => _selectedCategory = null),
                           ),
-                        ]),
-                      ),
-                    )
-                  else
-                    ListView.builder(
+                        if (_dateFilter != 'All')
+                          InputChip(
+                            label: Text(_dateFilter == '7d'
+                                ? 'Last 7 days'
+                                : _dateFilter == '30d'
+                                    ? 'Last 30 days'
+                                    : 'This month'),
+                            onDeleted: () => setState(() => _dateFilter = 'All'),
+                          ),
+                      ]),
+                    ),
+                  const SizedBox(height: 8),
+                  Builder(builder: (context) {
+                    final filtered = _applyFilters(s.recentReceipts);
+                    if (filtered.isEmpty) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 40),
+                        child: Center(
+                          child: Column(children: [
+                            const Icon(Icons.receipt_long_rounded, size: 40),
+                            const SizedBox(height: 12),
+                            Text(
+                              s.recentReceipts.isEmpty ? 'Your vault is empty' : 'No matching receipts',
+                              style: t.titleMedium,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              s.recentReceipts.isEmpty
+                                  ? 'Scan a receipt to get started'
+                                  : 'Try clearing a filter chip',
+                              style: t.bodyMedium,
+                            ),
+                            const SizedBox(height: 16),
+                            if (s.recentReceipts.isEmpty)
+                              FilledButton(
+                                onPressed: () => context.push('/scan'),
+                                child: const Text('Scan a receipt'),
+                              ),
+                          ]),
+                        ),
+                      );
+                    }
+                    return ListView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      itemCount: s.recentReceipts.length,
-                      itemBuilder: (_, idx) => _Row(s.recentReceipts[idx]),
-                    ),
+                      itemCount: filtered.length,
+                      itemBuilder: (_, idx) => _Row(
+                        filtered[idx],
+                        onRemove: () => _confirmRemove(filtered[idx]),
+                      ),
+                    );
+                  }),
                 ]),
               ),
             ),
@@ -209,7 +331,8 @@ class _Pill extends StatelessWidget {
 
 class _Row extends StatelessWidget {
   final ReceiptModel r;
-  const _Row(this.r);
+  final VoidCallback onRemove;
+  const _Row(this.r, {required this.onRemove});
 
   @override
   Widget build(BuildContext context) {
@@ -240,6 +363,11 @@ class _Row extends StatelessWidget {
                   style: t.labelSmall?.copyWith(color: days <= 30 ? AppColors.warning : null)),
             ],
           ]),
+          IconButton(
+            icon: const Icon(Icons.delete_outline_rounded, size: 20),
+            tooltip: 'Remove receipt',
+            onPressed: onRemove,
+          ),
         ]),
       ),
     );

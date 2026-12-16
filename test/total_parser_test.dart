@@ -383,8 +383,15 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
 
-      expect(find.text('ID: SLP-ABC123'), findsWidgets);
+      expect(find.text('Receipt ID: SLP-ABC123'), findsWidgets);
       expect(find.textContaining('817.00'), findsWidgets);
+
+      final qr = buildReceiptQrPayload(receipt);
+      expect(qr, contains('SLP-ABC123'));
+      expect(qr, contains('817.00'));
+      expect(qr, contains('DHE PUTTU'));
+      expect(qr, contains('Food'));
+      expect(qr, isNot(contains('image')));
     });
 
     testWidgets('Category sheet selects and closes with Done', (tester) async {

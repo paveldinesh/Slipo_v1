@@ -130,3 +130,18 @@ Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`
 - If the same bug reappears, add a note rather than a new entry.
 - When a fix introduces a new **design rule**, also append it to `docs/design-principles.md`.
 - Do not remove resolved entries — they serve as a record against regression.
+- Full bill image (BoxFit.contain on dark neutral bg, 1200px display cap, pinch-to-zoom viewer)
+- Item count ("N items" under store name on details page, hidden if unavailable, never 0 when total > 0)
+- Invoice number ("Invoice") and Receipt ID ("Receipt ID: SLP-...") shown on details page
+- QR code (qr_flutter 4.1.0, share_plus 10.1.4) encoding ID, total, store, date, category with Share PNG
+- Details page ticket layout with merchant, status pill, large total, item count, invoice, Receipt ID, QR, 3-button bar
+- Theme text hierarchy (display, title, subtitle, body, label, caption)
+- Theme spacing scale (4, 8, 12, 16, 24, 32)
+- Theme button styles (52px height, 44px icon target)
+- Navigation bar: icons only, >=24px horizontal padding and 24px between icons, fixed-size pill
+- Ticket frame SVG (assets/svg/ticket_frame.svg)
+- Home screen: category & date-range filter with removable chips, remove receipt with confirmation and undo snackbar
+- Stats & Overview: weekly bar chart (last 7 days) + category chart + gamification
+- Camera & grayscale: 88% guide frame with 16px padding, grayscale + contrast boost, low-confidence "Check total" flag
+- Review screen: 0.00 allowed as "needs review", local-first save + background Firestore sync
+- Google sign-in: Continue with Google (assets/icons/google_g.svg), DEVELOPER_ERROR code 10 message + SHA-1 comment
