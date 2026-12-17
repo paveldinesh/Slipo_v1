@@ -13,6 +13,10 @@ Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`
 
 ## Resolved
 
+- [2026-12-17] `app_colors.dart`, `colors.dart`, & `.agents/AGENTS.md` — pointed `accent` to `neonCyan` (`#00D2B8`), `onAccent` to `obsidianBlack` (`#121318`), removed `dotYellow`/lime, and updated palette header comment.
+- [2026-12-17] `bottom_nav_bar.dart`, `theme.dart`, `stats_screen.dart`, `receipt_details_screen.dart`, `receipt_preview_screen.dart`, & `expense_overview_screen.dart` — applied brand cyan accent to nav pill, `+` button, dark-surface primary buttons, chips, focus rings, stats bars/banner, and active warranty states.
+- [2026-12-17] `assets/icons/android/app_icon_cyan.png` — skipped launcher icon update because `app_icon_cyan.png` is not present yet.
+- [2026-12-17] `test/brand_cyan_theme_test.dart` — added theme token, >=4.5:1 obsidian-on-cyan contrast, lime/dotYellow grep, and fixed-slot cyan nav bar tests.
 - [2026-12-16] `receipt_repository.dart` & `receipt_preview_screen.dart` — local-first save with background Firestore sync, reactive Save button with spinner, and `0.00` default total.
 - [2026-12-16] `receipt_preview_screen.dart` & `receipt_details_screen.dart` — added pill category chip, 2-column `"Choose category"` sheet, and `assets/svg/ticket_frame.svg` ticket background.
 - [2026-12-16] `stats_screen.dart` & `app_router.dart` — added gamified `StatsScreen` (month switcher, level/XP, streak, badges, biggest category, 7-day bar chart).

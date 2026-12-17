@@ -477,17 +477,16 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
               Container(
                 padding: const EdgeInsets.all(spaceMd),
                 decoration: BoxDecoration(
-                  // High-contrast opaque fills — no more translucent blending into page bg
                   color: isExpired
                       ? (isDark ? const Color(0xFF3B1515) : const Color(0xFFFFEBEB))
-                      : (isDark ? const Color(0xFF0E3024) : const Color(0xFFD6F0E8)),
+                      : AppColors.accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: isExpired ? AppColors.error.withValues(alpha: 0.55) : AppColors.primary.withValues(alpha: 0.55),
+                    color: isExpired ? AppColors.error.withValues(alpha: 0.55) : AppColors.accent.withValues(alpha: 0.6),
                     width: 1.5),
                   boxShadow: [
                     BoxShadow(
-                      color: (isExpired ? AppColors.error : AppColors.primary).withValues(alpha: 0.1),
+                      color: (isExpired ? AppColors.error : AppColors.accent).withValues(alpha: 0.1),
                       blurRadius: 12,
                       offset: const Offset(0, 4)),
                   ]),
@@ -497,11 +496,11 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: isExpired ? AppColors.error.withValues(alpha: 0.2) : AppColors.primary.withValues(alpha: 0.18),
+                        color: isExpired ? AppColors.error.withValues(alpha: 0.2) : AppColors.accent.withValues(alpha: 0.2),
                         shape: BoxShape.circle),
                       child: Icon(
                         isExpired ? Icons.cancel_outlined : Icons.verified_user_rounded,
-                        color: isExpired ? AppColors.error : AppColors.primary,
+                        color: isExpired ? AppColors.error : AppColors.accent,
                         size: 24)),
                     const SizedBox(width: spaceMd),
                     Expanded(
@@ -512,7 +511,7 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                             isExpired ? 'Warranty Expired' : 'Active Warranty',
                             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: isExpired ? AppColors.error : AppColors.primary)),
+                              color: isExpired ? AppColors.error : (isDark ? Colors.white : AppColors.obsidianBlack))),
                           const SizedBox(height: spaceXs),
                           Text(
                             isExpired
@@ -521,7 +520,7 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: isExpired
                                   ? AppColors.error
-                                  : AppColors.primary,
+                                  : (isDark ? Colors.white70 : AppColors.obsidianBlack),
                               fontWeight: FontWeight.w500)),
                         ])),
                   ])),

@@ -29,6 +29,8 @@ class AppTheme {
       colorScheme: const ColorScheme.light(
         primary: AppColors.primary,
         onPrimary: Colors.white,
+        secondary: AppColors.accent,
+        onSecondary: AppColors.onAccent,
         surface: AppColors.surfaceLight,
         onSurface: AppColors.textPrimaryLight,
         surfaceContainerHighest: AppColors.surfaceVariantLight,
@@ -37,6 +39,15 @@ class AppTheme {
         onError: Colors.white,
       ),
       textTheme: text,
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: AppColors.accent),
+      ),
       cardTheme: CardThemeData(
         color: AppColors.surfaceLight,
         shape: RoundedRectangleBorder(
@@ -45,6 +56,10 @@ class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
+        selectedColor: AppColors.accent,
+        secondarySelectedColor: AppColors.accent,
+        checkmarkColor: AppColors.onAccent,
+        secondaryLabelStyle: const TextStyle(color: AppColors.onAccent, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -57,6 +72,10 @@ class AppTheme {
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.outlineLight),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
@@ -74,8 +93,10 @@ class AppTheme {
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.bgDark,
       colorScheme: const ColorScheme.dark(
-        primary: Colors.white,
-        onPrimary: AppColors.primary,
+        primary: AppColors.accent,
+        onPrimary: AppColors.onAccent,
+        secondary: AppColors.accent,
+        onSecondary: AppColors.onAccent,
         surface: AppColors.surfaceDark,
         onSurface: AppColors.textPrimaryDark,
         surfaceContainerHighest: AppColors.surfaceVariantDark,
@@ -84,6 +105,15 @@ class AppTheme {
         onError: Colors.white,
       ),
       textTheme: text,
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.accent,
+          foregroundColor: AppColors.onAccent,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: AppColors.accent),
+      ),
       cardTheme: CardThemeData(
         color: AppColors.surfaceDark,
         shape: RoundedRectangleBorder(
@@ -92,6 +122,10 @@ class AppTheme {
         ),
       ),
       chipTheme: ChipThemeData(
+        selectedColor: AppColors.accent,
+        secondarySelectedColor: AppColors.accent,
+        checkmarkColor: AppColors.onAccent,
+        secondaryLabelStyle: const TextStyle(color: AppColors.onAccent, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -104,6 +138,10 @@ class AppTheme {
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.outlineDark),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(

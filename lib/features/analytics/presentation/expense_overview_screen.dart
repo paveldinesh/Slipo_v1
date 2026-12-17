@@ -215,7 +215,7 @@ class _ExpenseOverviewScreenState extends ConsumerState<ExpenseOverviewScreen> {
                         child: LinearProgressIndicator(
                           value: cat.share,
                           minHeight: 6,
-                          color: isTop ? AppColors.primary : textSec.withValues(alpha: 0.45),
+                          color: isTop ? AppColors.accent : border,
                           backgroundColor: border.withValues(alpha: 0.45),
                         ),
                       ),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// AppColors — Reference-matched palette: light gray bg, forest/emerald green primary.
-/// Matches the dashboard reference: #F0F0F0 page, white cards, #1B6B47 green hero.
+/// AppColors — Brand palette: obsidian base (#121318), cyan accent (#00D2B8).
 class AppColors {
   // ── ReceiptVault Brand Guideline v1.0 Official Tokens ─────────────────────────────
   /// Core brand black (#121318) — primary logo color, primary buttons, high-contrast text
@@ -47,9 +46,7 @@ class AppColors {
   
   // Vibrant Dots & Stacked Card Graphic Accents
   static const Color dotCyan = neonCyan;
-  static const Color dotYellow = Color(0xFFFFCC00);
   static const Color dotBlue = electricBlue;
-  static const Color cardStackLime = neonCyan;
   static const Color cardStackCyan = neonCyan;
   static const Color cardStackBlue = electricBlue;
 
@@ -60,7 +57,8 @@ class AppColors {
   static const Color primaryLight = softLightFill;
 
   // ── Accents ────────────────────────────────────────────────────────────────
-  static const Color accent = obsidianBlack;
+  static const Color accent = neonCyan;
+  static const Color onAccent = obsidianBlack;
 
   // ── Text Palette ───────────────────────────────────────────────────────────
   static const Color textPrimaryLight = obsidianBlack;
@@ -84,7 +82,7 @@ class AppColors {
   static const Color errorLight = Color(0xFFFDE6E6);
 
   // ── Warranty Badges ────────────────────────────────────────────────────────
-  static const Color warrantyGreenBg = softLightFill;
+  static const Color warrantyGreenBg = Color(0x1F00D2B8);
   static const Color warrantyGreenFg = obsidianBlack;
 
   static const Color warrantyAmberBg = Color(0xFFFFF0DC);

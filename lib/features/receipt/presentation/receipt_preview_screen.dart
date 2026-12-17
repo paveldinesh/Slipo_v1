@@ -385,16 +385,19 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
             child: FilledButton.icon(
               key: const Key('save-receipt-button'),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+                backgroundColor: isDark ? AppColors.accent : AppColors.primary,
+                foregroundColor: isDark ? AppColors.onAccent : Colors.white,
                 shape: const StadiumBorder(),
               ),
               onPressed: _canSave ? _saveReceipt : null,
               icon: _isSaving
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 18,
                       height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: isDark ? AppColors.onAccent : Colors.white,
+                      ),
                     )
                   : const Icon(Icons.check_rounded, size: 20),
               label: const Text('Save receipt', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),

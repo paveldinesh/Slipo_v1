@@ -262,7 +262,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                         child: LinearProgressIndicator(
                           value: game.levelProgress,
                           minHeight: 7,
-                          color: AppColors.primary,
+                          color: AppColors.accent,
                           backgroundColor: border.withValues(alpha: 0.45),
                         ),
                       ),
@@ -280,7 +280,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.local_fire_department_rounded, color: AppColors.warning, size: 20),
+                    const Icon(Icons.local_fire_department_rounded, color: AppColors.accent, size: 20),
                     const SizedBox(width: 4),
                     Text('${game.streakDays}d', style: TextStyle(fontWeight: FontWeight.bold, color: textPrimary)),
                   ],
@@ -300,17 +300,19 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: 14),
                 decoration: BoxDecoration(
-                  color: AppColors.neonCyan.withValues(alpha: isDark ? 0.14 : 0.10),
+                  color: AppColors.accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.bar_chart_rounded, color: AppColors.neonCyan, size: 22),
+                    const Icon(Icons.bar_chart_rounded, color: AppColors.accent, size: 22),
                     const SizedBox(width: spaceSm),
                     Expanded(
                       child: RichText(
                         text: TextSpan(
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textPrimary),
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: isDark ? textPrimary : AppColors.obsidianBlack,
+                              ),
                           children: [
                             const TextSpan(text: 'Your biggest spend is '),
                             TextSpan(
@@ -326,7 +328,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                         ),
                       ),
                     ),
-                    Icon(Icons.chevron_right_rounded, color: textSec, size: 20),
+                    Icon(Icons.chevron_right_rounded, color: isDark ? textSec : AppColors.obsidianBlack, size: 20),
                   ],
                 ),
               ),
@@ -393,11 +395,9 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                                       heightFactor: (game.last7DaysSpend[i] / maxDay).clamp(0.14, 1.0),
                                       child: Container(
                                         decoration: BoxDecoration(
-                                          color: i == 6 && game.last7DaysSpend[i] > 0
-                                              ? AppColors.primary
-                                              : (game.last7DaysSpend[i] > 0
-                                                  ? AppColors.primary.withValues(alpha: 0.65)
-                                                  : border.withValues(alpha: 0.55)),
+                                          color: game.last7DaysSpend[i] > 0 && game.last7DaysSpend[i] == maxDay
+                                              ? AppColors.accent
+                                              : border,
                                           borderRadius: BorderRadius.circular(8),
                                         ),
                                       ),
@@ -518,7 +518,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                               child: LinearProgressIndicator(
                                 value: cat.share,
                                 minHeight: 6,
-                                color: isTop ? AppColors.primary : textSec.withValues(alpha: 0.45),
+                                color: isTop ? AppColors.accent : border,
                                 backgroundColor: border.withValues(alpha: 0.45),
                               ),
                             ),
@@ -554,7 +554,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                       Icon(
                         b.unlocked ? Icons.verified_rounded : Icons.lock_outline_rounded,
                         size: 16,
-                        color: b.unlocked ? AppColors.primary : textSec,
+                        color: b.unlocked ? AppColors.accent : textSec,
                       ),
                       const SizedBox(width: 6),
                       Text(

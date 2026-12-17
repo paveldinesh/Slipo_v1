@@ -13,11 +13,14 @@ class AppColors {
   static const outlineDark = Color(0xFF2C2D36);
 
   // Primary & Accents
-  static const primary = Color(0xFF121318);
+  static const obsidianBlack = Color(0xFF121318);
+  static const neonCyan = Color(0xFF00D2B8);
+  static const primary = obsidianBlack;
   static const primaryDark = Color(0xFF0F1015);
   static const primaryMid = Color(0xFF1B1C22);
   static const primaryLight = Color(0xFFF4F5F7);
-  static const accent = Color(0xFF121318);
+  static const accent = neonCyan;
+  static const onAccent = obsidianBlack;
 
   // Typography
   static const textPrimaryLight = Color(0xFF121318);
@@ -38,8 +41,8 @@ class AppColors {
   static const errorLight = Color(0xFFFDE6E6);
 
   // Warranty
-  static const warrantyGreenBg = Color(0xFFF4F5F7);
-  static const warrantyGreenFg = Color(0xFF121318);
+  static const warrantyGreenBg = Color(0x1F00D2B8);
+  static const warrantyGreenFg = obsidianBlack;
   static const warrantyAmberBg = Color(0xFFFFF0DC);
   static const warrantyAmberFg = Color(0xFF9A5B00);
   static const warrantyRedBg = Color(0xFFFDE6E6);
@@ -65,6 +68,5 @@ class AppColors {
   static const heroDark = Color(0xFF0F1015);
   static const navBarBackground = Color(0xFF1B1C22);
   static const navBarInactiveIcon = Color(0xFF8E929B);
-  static const dotYellow = Color(0xFFCCFF00);
 }
 
