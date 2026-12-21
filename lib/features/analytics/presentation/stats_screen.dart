@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_constants.dart';
+import '../../../core/constants/dimensions.dart';
 import '../../../core/constants/spacing.dart';
 import '../../../theme/app_colors.dart';
 import '../../../widgets/receipt_ui.dart';
@@ -211,7 +212,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         title: Text('Stats', style: t.titleLarge?.copyWith(color: textPrimary)),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(spaceLg, spaceSm, spaceLg, 100),
+        padding: const EdgeInsets.fromLTRB(AppDimensions.screenPadding, spaceSm, AppDimensions.screenPadding, AppDimensions.bottomNavClearance),
         children: [
           // ── Month Switcher ───────────────────────────────────────────────
           Container(

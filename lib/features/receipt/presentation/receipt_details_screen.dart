@@ -12,6 +12,7 @@ import '../domain/receipt_model.dart';
 import '../../home/presentation/dashboard_controller.dart';
 import '../../../widgets/receipt_ui.dart';
 import '../../../theme/app_colors.dart';
+import '../../../core/constants/dimensions.dart';
 import '../../../core/constants/spacing.dart';
 
 enum BillPhotoStyle { original, enhanced, grayscale, blurBackdrop }
@@ -225,7 +226,7 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(spaceLg, spaceSm, spaceLg, 100),
+        padding: const EdgeInsets.fromLTRB(AppDimensions.screenPadding, spaceSm, AppDimensions.screenPadding, AppDimensions.bottomNavClearance),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
