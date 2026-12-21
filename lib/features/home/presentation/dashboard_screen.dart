@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'dashboard_controller.dart';
+import '../../auth/data/auth_repository.dart';
 import '../../receipt/data/receipt_repository.dart';
 import '../../receipt/domain/receipt_model.dart';
 import '../../../theme/app_colors.dart';
@@ -21,6 +20,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   String? _selectedCategory;
   String _dateFilter = 'All';
   bool _showAllTime = false;
+  bool _hideAmount = false;
   final Set<String> _removedIds = {};
 
   List<ReceiptModel> _applyFilters(List<ReceiptModel> list) {
@@ -79,9 +79,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final theme = Theme.of(context);
     final t = theme.textTheme;
     final sheet = theme.colorScheme.surface;
+    final userName = ref.watch(authRepositoryProvider).currentUser?.displayName?.trim();
+    final greetingName = (userName != null && userName.isNotEmpty) ? userName : 'Slipo User';
+    final hasExpiring = s.expiringWarranties.isNotEmpty;
 
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
+      backgroundColor: AppColors.bgLight,
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => Center(
@@ -93,95 +96,252 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         data: (_) => RefreshIndicator(
           onRefresh: () async => ref.invalidate(dashboardReceiptsProvider),
           child: CustomScrollView(slivers: [
+            // ── Gradient Hero Block ────────────────────────────────────────
             SliverToBoxAdapter(
-              child: Container(
-                color: sheet,
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                child: SafeArea(
-                  bottom: false,
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Row(children: [
-                      const _SlipoLogo(),
-                      const Spacer(),
-                      IconButton.filledTonal(
-                        tooltip: 'Profile',
-                        onPressed: () => context.go('/profile'),
-                        icon: const Icon(Icons.person_outline_rounded),
-                      ),
-                    ]),
-                    const SizedBox(height: 20),
-                    InkWell(
-                      onTap: () => context.go('/stats'),
-                      borderRadius: BorderRadius.circular(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(children: [
-                            Text(
-                              _showAllTime ? 'All time' : 'This month',
-                              style: t.bodyMedium,
+              child: ClipRRect(
+                borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Image.asset(
+                        'assets/images/hero_gradient.png',
+                        fit: BoxFit.cover,
+                        alignment: Alignment.topCenter,
+                        errorBuilder: (_, __, ___) => const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [Color(0xFF18181D), Color(0xFF2A2D38)],
                             ),
-                            const Spacer(),
-                            ChoiceChip(
-                              label: const Text('All time'),
-                              selected: _showAllTime,
-                              onSelected: (v) => setState(() => _showAllTime = v),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          ]),
-                          const SizedBox(height: 6),
-                          Builder(builder: (_) {
-                            final allTimeTotal = s.recentReceipts
-                                .where((r) => (r.warrantyMonths ?? 0) == 0 && r.totalAmount > 0)
-                                .fold<double>(0, (sum, r) => sum + r.totalAmount);
-                            final displayAmount = _showAllTime ? allTimeTotal : s.totalSpendMonth;
-                            return AmountText(displayAmount, style: t.displayLarge!);
-                          }),
-                          const SizedBox(height: 4),
-                          Text(
-                            'This year: ₹${s.totalSpendYear.toStringAsFixed(0)}',
-                            style: t.bodySmall,
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    Row(children: [
-                      _Stat('Bills', '${s.totalCount}', () => context.go('/search')),
-                      const SizedBox(width: 8),
-                      _Stat('Warranties', '${s.activeWarranties}', () => context.go('/warranty')),
-                      const SizedBox(width: 8),
-                      _Stat(
-                        'This month',
-                        '${s.recentReceipts.where((r) => r.purchaseDate.year == DateTime.now().year && r.purchaseDate.month == DateTime.now().month).length}',
-                        () => context.go('/stats'),
+                    Positioned.fill(
+                      child: Container(color: Colors.black.withValues(alpha: 0.20)),
+                    ),
+                    SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Top row: Avatar · Greeting · Bell
+                            Row(
+                              children: [
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(24),
+                                  onTap: () => context.go('/profile'),
+                                  child: Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.22),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.person_outline_rounded, color: Colors.white, size: 22),
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        'Good day,',
+                                        style: t.bodySmall?.copyWith(color: Colors.white70),
+                                      ),
+                                      Text(
+                                        greetingName,
+                                        style: t.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(24),
+                                  onTap: () => context.go('/warranty'),
+                                  child: Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.22),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Stack(
+                                      alignment: Alignment.center,
+                                      children: [
+                                        const Icon(Icons.notifications_none_rounded, color: Colors.white, size: 22),
+                                        if (hasExpiring)
+                                          Positioned(
+                                            top: 10,
+                                            right: 11,
+                                            child: Container(
+                                              width: 8,
+                                              height: 8,
+                                              decoration: const BoxDecoration(
+                                                color: AppColors.error,
+                                                shape: BoxShape.circle,
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 20),
+
+                            // Balance label row + Eye toggle + All time pill
+                            Row(
+                              children: [
+                                Text(
+                                  _showAllTime ? 'Spent all time' : 'Spent this month',
+                                  style: t.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                                ),
+                                const SizedBox(width: 4),
+                                SizedBox(
+                                  width: 44,
+                                  height: 36,
+                                  child: IconButton(
+                                    padding: EdgeInsets.zero,
+                                    tooltip: _hideAmount ? 'Show amount' : 'Hide amount',
+                                    onPressed: () => setState(() => _hideAmount = !_hideAmount),
+                                    icon: Icon(
+                                      _hideAmount ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                                      color: Colors.white,
+                                      size: 18,
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(),
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(999),
+                                  onTap: () => setState(() => _showAllTime = !_showAllTime),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                    decoration: BoxDecoration(
+                                      color: _showAllTime
+                                          ? Colors.white
+                                          : Colors.white.withValues(alpha: 0.22),
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      'All time',
+                                      style: t.labelSmall?.copyWith(
+                                        color: _showAllTime ? AppColors.obsidianBlack : Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Builder(builder: (_) {
+                              if (_hideAmount) {
+                                return Text('₹•••••', style: t.displayLarge?.copyWith(color: Colors.white));
+                              }
+                              final allTimeTotal = s.recentReceipts
+                                  .where((r) => (r.warrantyMonths ?? 0) == 0 && r.totalAmount > 0)
+                                  .fold<double>(0, (sum, r) => sum + r.totalAmount);
+                              final displayAmount = _showAllTime ? allTimeTotal : s.totalSpendMonth;
+                              return AmountText(displayAmount, style: t.displayLarge!.copyWith(color: Colors.white));
+                            }),
+                            const SizedBox(height: 4),
+                            Text(
+                              _hideAmount
+                                  ? 'This year: ₹••••'
+                                  : 'This year: ₹${s.totalSpendYear.toStringAsFixed(0)}',
+                              style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.70)),
+                            ),
+                            const SizedBox(height: 20),
+
+                            // Two 50/50 translucent white pill buttons
+                            Row(
+                              children: [
+                                _HeroPill(
+                                  Icons.arrow_upward_rounded,
+                                  'Upload',
+                                  () => context.push('/scan?source=gallery'),
+                                ),
+                                const SizedBox(width: 12),
+                                _HeroPill(
+                                  Icons.edit_outlined,
+                                  'Manual',
+                                  () => context.push('/preview', extra: {'isManualEntry': true}),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
-                    ]),
-                  ]),
+                    ),
+                  ],
                 ),
               ),
             ),
+
+            // ── 24px gap between Hero and Quick Actions ────────────────────
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
+            // ── Quick Actions (4 equal tiles) ──────────────────────────────
             SliverToBoxAdapter(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                child: Row(children: [
-                  _Pill(Icons.upload_rounded, 'Upload', () => context.push('/scan?source=gallery')),
-                  const SizedBox(width: 8),
-                  _Pill(Icons.edit_outlined, 'Manual', () => context.push('/preview', extra: {'isManualEntry': true})),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: () => context.go('/stats'),
-                    child: const Text('Stats'),
-                  ),
-                ]),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Quick Actions', style: t.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        _QuickTile(
+                          icon: Icons.receipt_long_outlined,
+                          label: 'Receipts',
+                          count: '${s.totalCount}',
+                          onTap: () => context.go('/search'),
+                        ),
+                        const SizedBox(width: 12),
+                        _QuickTile(
+                          icon: Icons.verified_user_outlined,
+                          label: 'Warranties',
+                          count: '${s.activeWarranties}',
+                          onTap: () => context.go('/warranty'),
+                        ),
+                        const SizedBox(width: 12),
+                        _QuickTile(
+                          icon: Icons.schedule_rounded,
+                          label: 'Expiring',
+                          count: '${s.expiringWarranties.length}',
+                          countColor: hasExpiring ? AppColors.warning : null,
+                          onTap: () => context.go('/warranty'),
+                        ),
+                        const SizedBox(width: 12),
+                        _QuickTile(
+                          icon: Icons.bar_chart_rounded,
+                          label: 'Stats',
+                          onTap: () => context.go('/stats'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
+
+            // ── 24px gap between Quick Actions and Recent Receipts ─────────
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
             SliverFillRemaining(
               hasScrollBody: false,
               child: Container(
                 decoration: BoxDecoration(
                   color: sheet,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
                 ),
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 112),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -297,31 +457,34 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 }
 
-class _Stat extends StatelessWidget {
-  final String label, value;
+class _HeroPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
   final VoidCallback onTap;
-  const _Stat(this.label, this.value, this.onTap);
+  const _HeroPill(this.icon, this.label, this.onTap);
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Expanded(
-      child: Material(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(label,
-                  style: theme.textTheme.bodySmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 16),
-              Text(value, style: theme.textTheme.titleLarge),
-            ]),
+      child: SizedBox(
+        height: 48,
+        child: Material(
+          color: Colors.white.withValues(alpha: 0.22),
+          borderRadius: BorderRadius.circular(999),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(999),
+            onTap: onTap,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 18, color: Colors.white),
+                const SizedBox(width: 8),
+                Text(
+                  label,
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -329,64 +492,59 @@ class _Stat extends StatelessWidget {
   }
 }
 
-class _SlipoLogo extends StatefulWidget {
-  const _SlipoLogo();
-
-  @override
-  State<_SlipoLogo> createState() => _SlipoLogoState();
-}
-
-class _SlipoLogoState extends State<_SlipoLogo> {
-  static const _assetPath = 'assets/images/slipo_logo.svg';
-  bool _hasAsset = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _checkAsset();
-  }
-
-  Future<void> _checkAsset() async {
-    try {
-      await rootBundle.load(_assetPath);
-      if (mounted) setState(() => _hasAsset = true);
-    } catch (_) {
-      // Asset missing — fall back to "Slipo" text without crashing.
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_hasAsset) {
-      return SvgPicture.asset(_assetPath, height: 28, fit: BoxFit.contain);
-    }
-    return Text('Slipo', style: Theme.of(context).textTheme.titleLarge);
-  }
-}
-
-class _Pill extends StatelessWidget {
+class _QuickTile extends StatelessWidget {
   final IconData icon;
   final String label;
+  final String? count;
+  final Color? countColor;
   final VoidCallback onTap;
-  const _Pill(this.icon, this.label, this.onTap);
+
+  const _QuickTile({
+    required this.icon,
+    required this.label,
+    this.count,
+    this.countColor,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final t = Theme.of(context).textTheme;
     return Expanded(
       child: SizedBox(
-        height: 44,
-        child: OutlinedButton.icon(
-          onPressed: onTap,
-          icon: Icon(icon, size: 18, color: theme.colorScheme.onSurface),
-          label: FittedBox(
-            child: Text(label, style: TextStyle(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w600)),
-          ),
-          style: OutlinedButton.styleFrom(
-            minimumSize: Size.zero,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            side: BorderSide(color: theme.colorScheme.outline),
-            shape: const StadiumBorder(),
+        height: 88,
+        child: Material(
+          color: const Color(0xFFF4F4F6),
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(icon, size: 22, color: AppColors.obsidianBlack),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    style: t.labelSmall?.copyWith(color: AppColors.textSecondaryLight),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (count != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      count!,
+                      style: t.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: countColor ?? AppColors.obsidianBlack,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),
