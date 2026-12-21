@@ -335,7 +335,7 @@ class TotalParser {
   static bool hasWarrantySignal(List<String> rows) {
     final text = rows.join(' ');
     return RegExp(
-      r'\b(warranty|guarantee|serial\s*no|imei|months\s*warranty|year\s*warranty)\b',
+      r'\b(warranty|guarantee|serial|model|expires|valid\s+until|imei|months\s*warranty|year\s*warranty)\b',
       caseSensitive: false,
     ).hasMatch(text);
   }

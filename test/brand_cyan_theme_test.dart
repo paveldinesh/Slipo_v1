@@ -28,10 +28,10 @@ double _contrastRatio(Color a, Color b) {
 }
 
 void main() {
-  test('Theme tokens: accent is #00D2B8 and onAccent is #121318', () {
-    expect(app_colors.AppColors.accent, const Color(0xFF00D2B8));
+  test('Theme tokens: accent is #0ECEB5 and onAccent is #121318', () {
+    expect(app_colors.AppColors.accent, const Color(0xFF0ECEB5));
     expect(app_colors.AppColors.onAccent, const Color(0xFF121318));
-    expect(core_colors.AppColors.accent, const Color(0xFF00D2B8));
+    expect(core_colors.AppColors.accent, const Color(0xFF0ECEB5));
     expect(core_colors.AppColors.onAccent, const Color(0xFF121318));
   });
 

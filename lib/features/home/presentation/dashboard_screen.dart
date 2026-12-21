@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'dashboard_controller.dart';
@@ -79,9 +81,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final sheet = theme.colorScheme.surface;
 
     return Scaffold(
-      backgroundColor: AppColors.heroDark,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: async.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: Colors.white)),
+        loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, __) => Center(
           child: TextButton(
             onPressed: () => ref.invalidate(dashboardReceiptsProvider),
@@ -93,16 +95,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           child: CustomScrollView(slivers: [
             SliverToBoxAdapter(
               child: Container(
-                decoration: BoxDecoration(
-                  color: sheet,
-                  borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
-                ),
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                color: sheet,
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                 child: SafeArea(
                   bottom: false,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
-                      Text('Slipo', style: t.titleLarge),
+                      const _SlipoLogo(),
                       const Spacer(),
                       IconButton.filledTonal(
                         tooltip: 'Profile',
@@ -110,7 +109,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         icon: const Icon(Icons.person_outline_rounded),
                       ),
                     ]),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                     InkWell(
                       onTap: () => context.go('/analytics'),
                       borderRadius: BorderRadius.circular(12),
@@ -119,7 +118,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         children: [
                           Row(children: [
                             Text(
-                              _showAllTime ? 'Spent all time' : 'Spent in ${DateFormat('MMMM yyyy').format(DateTime.now())}',
+                              _showAllTime ? 'All time' : 'This month',
                               style: t.bodyMedium,
                             ),
                             const Spacer(),
@@ -130,7 +129,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               visualDensity: VisualDensity.compact,
                             ),
                           ]),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 6),
                           Builder(builder: (_) {
                             final allTimeTotal = s.recentReceipts
                                 .where((r) => (r.warrantyMonths ?? 0) == 0 && r.totalAmount > 0)
@@ -146,14 +145,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                     Row(children: [
-                      _Stat('Receipts', '${s.totalCount}', () => context.go('/search')),
+                      _Stat('Bills', '${s.totalCount}', () => context.go('/search')),
                       const SizedBox(width: 8),
                       _Stat('Warranties', '${s.activeWarranties}', () => context.go('/warranty')),
                       const SizedBox(width: 8),
-                      _Stat('Expiring', '${s.expiringWarranties.length}', () => context.go('/warranty'),
-                          alert: s.expiringWarranties.isNotEmpty),
+                      _Stat(
+                        'This month',
+                        '${s.recentReceipts.where((r) => r.purchaseDate.year == DateTime.now().year && r.purchaseDate.month == DateTime.now().month).length}',
+                        () => context.go('/analytics'),
+                      ),
                     ]),
                   ]),
                 ),
@@ -167,7 +169,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   const SizedBox(width: 8),
                   _Pill(Icons.edit_outlined, 'Manual', () => context.push('/preview', extra: {'isManualEntry': true})),
                   const SizedBox(width: 8),
-                  _Pill(Icons.bar_chart_rounded, 'Stats', () => context.go('/analytics')),
+                  TextButton(
+                    onPressed: () => context.go('/analytics'),
+                    child: const Text('Stats'),
+                  ),
                 ]),
               ),
             ),
@@ -287,15 +292,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 class _Stat extends StatelessWidget {
   final String label, value;
   final VoidCallback onTap;
-  final bool alert;
-  const _Stat(this.label, this.value, this.onTap, {this.alert = false});
+  const _Stat(this.label, this.value, this.onTap);
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Expanded(
       child: Material(
-        color: alert ? AppColors.warrantyAmberBg : theme.colorScheme.surfaceContainerHighest,
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -304,17 +308,51 @@ class _Stat extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label,
-                  style: theme.textTheme.bodySmall?.copyWith(color: alert ? AppColors.warning : null),
+                  style: theme.textTheme.bodySmall,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis),
               const SizedBox(height: 16),
-              Text(value,
-                  style: theme.textTheme.titleLarge?.copyWith(color: alert ? AppColors.warning : null)),
+              Text(value, style: theme.textTheme.titleLarge),
             ]),
           ),
         ),
       ),
     );
+  }
+}
+
+class _SlipoLogo extends StatefulWidget {
+  const _SlipoLogo();
+
+  @override
+  State<_SlipoLogo> createState() => _SlipoLogoState();
+}
+
+class _SlipoLogoState extends State<_SlipoLogo> {
+  static const _assetPath = 'assets/images/slipo_logo.svg';
+  bool _hasAsset = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkAsset();
+  }
+
+  Future<void> _checkAsset() async {
+    try {
+      await rootBundle.load(_assetPath);
+      if (mounted) setState(() => _hasAsset = true);
+    } catch (_) {
+      // Asset missing — fall back to "Slipo" text without crashing.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_hasAsset) {
+      return SvgPicture.asset(_assetPath, height: 28, fit: BoxFit.contain);
+    }
+    return Text('Slipo', style: Theme.of(context).textTheme.titleLarge);
   }
 }
 
@@ -325,22 +363,27 @@ class _Pill extends StatelessWidget {
   const _Pill(this.icon, this.label, this.onTap);
 
   @override
-  Widget build(BuildContext context) => Expanded(
-        child: SizedBox(
-          height: 48,
-          child: OutlinedButton.icon(
-            onPressed: onTap,
-            icon: Icon(icon, size: 18, color: Colors.white),
-            label: FittedBox(child: Text(label, style: const TextStyle(color: Colors.white))),
-            style: OutlinedButton.styleFrom(
-              minimumSize: Size.zero,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              side: const BorderSide(color: Colors.white24),
-              shape: const StadiumBorder(),
-            ),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: SizedBox(
+        height: 44,
+        child: OutlinedButton.icon(
+          onPressed: onTap,
+          icon: Icon(icon, size: 18, color: theme.colorScheme.onSurface),
+          label: FittedBox(
+            child: Text(label, style: TextStyle(color: theme.colorScheme.onSurface, fontWeight: FontWeight.w600)),
+          ),
+          style: OutlinedButton.styleFrom(
+            minimumSize: Size.zero,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            side: BorderSide(color: theme.colorScheme.outline),
+            shape: const StadiumBorder(),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _Row extends StatelessWidget {
@@ -364,8 +407,27 @@ class _Row extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(receiptTitle(r), style: t.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-              const SizedBox(height: 2),
-              Text('${r.category} • ${DateFormat('d MMM').format(r.purchaseDate)}', style: t.bodySmall),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Text(DateFormat('d MMM yyyy').format(r.purchaseDate), style: t.bodySmall),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: hasWarranty ? AppColors.warrantyGreenBg : AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      hasWarranty ? 'Warranty' : 'Bill',
+                      style: t.labelSmall?.copyWith(
+                        color: hasWarranty ? AppColors.warrantyGreenFg : AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ]),
           ),
           const SizedBox(width: 8),

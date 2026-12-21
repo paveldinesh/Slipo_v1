@@ -1,19 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/spacing.dart';
 import '../../../theme/app_colors.dart';
+import '../../../widgets/receipt_ui.dart';
 import '../../home/presentation/dashboard_controller.dart';
 import '../../receipt/domain/receipt_model.dart';
 import 'expense_overview_screen.dart';
+
+class BadgeInfo {
+  final String name;
+  final bool unlocked;
+  final String? hint;
+  const BadgeInfo({required this.name, required this.unlocked, this.hint});
+}
 
 class GamificationStats {
   final int xp;
   final int level;
   final double levelProgress;
   final int streakDays;
-  final List<({String name, bool unlocked})> badges;
+  final List<BadgeInfo> badges;
   final List<double> last7DaysSpend;
 
   const GamificationStats({
@@ -24,6 +33,28 @@ class GamificationStats {
     required this.badges,
     required this.last7DaysSpend,
   });
+}
+
+String _resolveCategory(ReceiptModel r) {
+  final existing = r.category.trim();
+  if (existing.isNotEmpty && existing.toLowerCase() != 'other') return existing;
+  final text = r.merchant.toLowerCase();
+  if (RegExp(r'restaurant|cafe|coffee|tea|food|bakery|pizza|burger|bistro|diner|kitchen').hasMatch(text)) {
+    return 'Food';
+  }
+  if (RegExp(r'grocery|mart|supermarket|fresh|bigbasket|blinkit|zepto|instamart|kirana').hasMatch(text)) {
+    return 'Grocery';
+  }
+  if (RegExp(r'fuel|petrol|diesel|hpcl|bpcl|iocl|shell|indian oil|gas station').hasMatch(text)) {
+    return 'Travel';
+  }
+  if (RegExp(r'pharmacy|medical|chemist|clinic|hospital|apollo|medplus|health').hasMatch(text)) {
+    return 'Health';
+  }
+  if (RegExp(r'electronic|croma|reliance digital|apple|samsung|mobile|laptop|store').hasMatch(text)) {
+    return 'Electronics';
+  }
+  return 'Other';
 }
 
 int computeStreakDays(List<ReceiptModel> receipts, {DateTime? now}) {
@@ -67,13 +98,14 @@ GamificationStats computeGamificationStats(
   }
   final hasNoSpendDay = last7.any((v) => v == 0.0);
 
-  final badges = <({String name, bool unlocked})>[
-    (name: 'First receipt', unlocked: receipts.isNotEmpty),
-    (name: '10 receipts', unlocked: receipts.length >= 10),
-    (name: '50 receipts', unlocked: receipts.length >= 50),
+  final count = receipts.length;
+  final badges = <BadgeInfo>[
+    BadgeInfo(name: 'First receipt', unlocked: count >= 1, hint: count >= 1 ? null : '$count/1 receipt'),
+    BadgeInfo(name: '10 receipts', unlocked: count >= 10, hint: count >= 10 ? null : '$count/10 receipts'),
+    BadgeInfo(name: '50 receipts', unlocked: count >= 50, hint: count >= 50 ? null : '$count/50 receipts'),
     if (monthlyBudget != null)
-      (name: 'Under budget this month', unlocked: monthSpent <= monthlyBudget),
-    (name: 'No-spend day', unlocked: hasNoSpendDay),
+      BadgeInfo(name: 'Under budget this month', unlocked: monthSpent <= monthlyBudget),
+    BadgeInfo(name: 'No-spend day', unlocked: hasNoSpendDay),
   ];
 
   return GamificationStats(
@@ -88,8 +120,9 @@ GamificationStats computeGamificationStats(
 
 final statsDataProvider = Provider.family<({MonthlyOverviewData overview, GamificationStats game}), DateTime>((ref, month) {
   final receipts = ref.watch(dashboardReceiptsProvider).value ?? const <ReceiptModel>[];
-  final overview = computeMonthlyOverview(receipts, month);
-  final game = computeGamificationStats(receipts, monthSpent: overview.totalSpent);
+  final mapped = receipts.map((r) => r.copyWith(category: _resolveCategory(r))).toList();
+  final overview = computeMonthlyOverview(mapped, month);
+  final game = computeGamificationStats(mapped, monthSpent: overview.totalSpent);
   return (overview: overview, game: game);
 });
 
@@ -102,6 +135,7 @@ class StatsScreen extends ConsumerStatefulWidget {
 
 class _StatsScreenState extends ConsumerState<StatsScreen> {
   DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
+  int? _selectedDayIndex;
 
   bool get _isCurrentMonth {
     final now = DateTime.now();
@@ -148,19 +182,40 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         ? (((current7Total - prev7Total) / prev7Total) * 100).round()
         : (current7Total > 0 ? 100 : null);
 
+    // Tallest day index for default highlight/label
+    int tallestIndex = 6;
+    double tallestVal = -1;
+    for (int i = 0; i < game.last7DaysSpend.length; i++) {
+      if (game.last7DaysSpend[i] >= tallestVal) {
+        tallestVal = game.last7DaysSpend[i];
+        tallestIndex = i;
+      }
+    }
+    final activeDayIndex = _selectedDayIndex ?? tallestIndex;
+
+    // Biggest spend category logic (skip "Other" when another real category exists)
+    final topCat = overview.categories.isNotEmpty ? overview.categories.first : null;
+    final topIsOther = topCat != null && topCat.category.toLowerCase() == 'other';
+    final nextRealCat = topIsOther && overview.categories.length > 1
+        ? overview.categories[1]
+        : topCat;
+
+    final t = Theme.of(context).textTheme;
+
     return Scaffold(
       backgroundColor: bg,
       appBar: AppBar(
         backgroundColor: bg,
         elevation: 0,
-        title: Text('Statistics', style: TextStyle(color: textPrimary, fontWeight: FontWeight.bold)),
+        centerTitle: false,
+        title: Text('Stats', style: t.titleLarge?.copyWith(color: textPrimary)),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(spaceLg, spaceSm, spaceLg, 100),
         children: [
           // ── Month Switcher ───────────────────────────────────────────────
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: spaceSm, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: spaceXs, vertical: 2),
             decoration: BoxDecoration(
               color: isDark ? AppColors.surfaceDark : AppColors.softLightFill,
               borderRadius: BorderRadius.circular(999),
@@ -170,18 +225,17 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               children: [
                 IconButton(
                   key: const Key('stats-prev-month'),
+                  constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   icon: Icon(Icons.chevron_left_rounded, color: textPrimary),
                   onPressed: () => _shiftMonth(-1),
                 ),
                 Text(
                   DateFormat('MMMM yyyy').format(_selectedMonth),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: textPrimary,
-                      ),
+                  style: t.titleMedium?.copyWith(color: textPrimary),
                 ),
                 IconButton(
                   key: const Key('stats-next-month'),
+                  constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
                   icon: Icon(
                     Icons.chevron_right_rounded,
                     color: _isCurrentMonth ? textSec.withValues(alpha: 0.4) : textPrimary,
@@ -206,92 +260,131 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Total spent', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white70)),
+                      Text('Total spent', style: t.bodySmall?.copyWith(color: Colors.white70)),
                       const SizedBox(height: 4),
-                      Text(
-                        rupeeFormat.format(overview.totalSpent),
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
+                      AmountText(
+                        overview.totalSpent,
+                        style: t.headlineMedium!.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
                       ),
                       const SizedBox(height: 4),
-                      Text('This month', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.white60)),
+                      Text('This month', style: t.bodySmall?.copyWith(color: Colors.white60)),
                     ],
                   ),
                 ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (int i = 0; i < 4; i++)
-                      Container(
-                        width: 12,
-                        height: 16.0 + i * 11.0,
-                        margin: const EdgeInsets.only(left: 6),
-                        decoration: BoxDecoration(
-                          color: i == 3 ? AppColors.neonCyan : Colors.white24,
-                          borderRadius: BorderRadius.circular(4),
+                Tooltip(
+                  message: 'Highest day: ${rupeeFormat.format(tallestVal > 0 ? tallestVal : 0)}',
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      for (int i = 0; i < 4; i++)
+                        Container(
+                          width: 12,
+                          height: 16.0 + i * 11.0,
+                          margin: const EdgeInsets.only(left: 6),
+                          decoration: BoxDecoration(
+                            color: i == 3 ? AppColors.accent : Colors.white24,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
           const SizedBox(height: spaceMd),
 
-          // ── Level / XP & Streak ──────────────────────────────────────────
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(spaceMd),
+          // ── Empty State (no receipts this month) ─────────────────────────
+          if (overview.categories.isEmpty && overview.totalSpent <= 0) ...[
+            Container(
+              padding: const EdgeInsets.all(spaceLg),
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: border),
+              ),
+              child: Column(
+                children: [
+                  Icon(Icons.receipt_long_outlined, size: 36, color: textSec),
+                  const SizedBox(height: spaceSm),
+                  Text('No receipts this month yet', style: t.titleMedium?.copyWith(color: textPrimary)),
+                  const SizedBox(height: spaceXs),
+                  Text('Scan a bill to see your spending insights.', style: t.bodySmall?.copyWith(color: textSec)),
+                  const SizedBox(height: spaceMd),
+                  SizedBox(
+                    height: 44,
+                    child: FilledButton.icon(
+                      onPressed: () => context.push('/scan'),
+                      icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                      label: const Text('Scan'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: spaceMd),
+          ],
+
+          // ── Level / XP & Streak (equal height) ───────────────────────────
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.all(spaceMd),
+                    decoration: BoxDecoration(
+                      color: surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: border),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text('Level ${game.level} · ${game.xp} XP',
+                            style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: textPrimary)),
+                        const SizedBox(height: spaceSm),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: game.levelProgress,
+                            minHeight: 7,
+                            color: AppColors.accent,
+                            backgroundColor: border.withValues(alpha: 0.45),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: spaceSm),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: spaceMd),
                   decoration: BoxDecoration(
                     color: surface,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: border),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text('Level ${game.level} · ${game.xp} XP',
-                          style: TextStyle(fontWeight: FontWeight.w600, color: textPrimary)),
-                      const SizedBox(height: spaceSm),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(999),
-                        child: LinearProgressIndicator(
-                          value: game.levelProgress,
-                          minHeight: 7,
-                          color: AppColors.accent,
-                          backgroundColor: border.withValues(alpha: 0.45),
-                        ),
-                      ),
+                      const Icon(Icons.local_fire_department_rounded, color: AppColors.accent, size: 20),
+                      const SizedBox(width: 4),
+                      Text('${game.streakDays}d', style: t.titleSmall?.copyWith(fontWeight: FontWeight.bold, color: textPrimary)),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(width: spaceSm),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: 18),
-                decoration: BoxDecoration(
-                  color: surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: border),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.local_fire_department_rounded, color: AppColors.accent, size: 20),
-                    const SizedBox(width: 4),
-                    Text('${game.streakDays}d', style: TextStyle(fontWeight: FontWeight.bold, color: textPrimary)),
-                  ],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: spaceMd),
 
           // ── Biggest Category Insight Banner ──────────────────────────────
-          if (overview.categories.isNotEmpty) ...[
+          if (nextRealCat != null) ...[
             InkWell(
               borderRadius: BorderRadius.circular(16),
               onTap: () => Navigator.of(context).push(
@@ -303,32 +396,44 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   color: AppColors.accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.bar_chart_rounded, color: AppColors.accent, size: 22),
-                    const SizedBox(width: spaceSm),
-                    Expanded(
-                      child: RichText(
-                        text: TextSpan(
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    Row(
+                      children: [
+                        const Icon(Icons.bar_chart_rounded, color: AppColors.accent, size: 22),
+                        const SizedBox(width: spaceSm),
+                        Expanded(
+                          child: RichText(
+                            text: TextSpan(
+                              style: t.bodyMedium?.copyWith(
                                 color: isDark ? textPrimary : AppColors.obsidianBlack,
                               ),
-                          children: [
-                            const TextSpan(text: 'Your biggest spend is '),
-                            TextSpan(
-                              text: overview.categories.first.category,
-                              style: const TextStyle(fontWeight: FontWeight.bold),
+                              children: [
+                                const TextSpan(text: 'Your biggest spend is '),
+                                TextSpan(
+                                  text: nextRealCat.category,
+                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                                const TextSpan(text: ' at '),
+                                TextSpan(
+                                  text: '${(nextRealCat.share * 100).toStringAsFixed(0)}%',
+                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                              ],
                             ),
-                            const TextSpan(text: ' at '),
-                            TextSpan(
-                              text: '${(overview.categories.first.share * 100).toStringAsFixed(0)}%',
-                              style: const TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
+                        Icon(Icons.chevron_right_rounded, color: isDark ? textSec : AppColors.obsidianBlack, size: 20),
+                      ],
                     ),
-                    Icon(Icons.chevron_right_rounded, color: isDark ? textSec : AppColors.obsidianBlack, size: 20),
+                    if (topIsOther) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Tip: add categories to get better insights.',
+                        style: t.bodySmall?.copyWith(color: isDark ? textSec : AppColors.obsidianBlack),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -350,26 +455,19 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Last 7 days',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            color: textPrimary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                    ),
+                    Text('Last 7 days', style: t.titleSmall?.copyWith(color: textPrimary, fontWeight: FontWeight.w600)),
                     if (deltaPct != null)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                          color: AppColors.neonCyan.withValues(alpha: isDark ? 0.16 : 0.12),
+                          color: AppColors.accent.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(
                           '${deltaPct >= 0 ? '↑ +' : '↓ '}$deltaPct%',
-                          style: TextStyle(
-                            fontSize: 12,
+                          style: t.labelSmall?.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: isDark ? AppColors.neonCyan : AppColors.primary,
+                            color: isDark ? AppColors.accent : AppColors.obsidianBlack,
                           ),
                         ),
                       ),
@@ -377,43 +475,60 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                 ),
                 const SizedBox(height: spaceMd),
                 SizedBox(
-                  height: 92,
+                  height: 112,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       for (int i = 0; i < game.last7DaysSpend.length; i++)
                         Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.bottomCenter,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                                    child: FractionallySizedBox(
-                                      heightFactor: (game.last7DaysSpend[i] / maxDay).clamp(0.14, 1.0),
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: game.last7DaysSpend[i] > 0 && game.last7DaysSpend[i] == maxDay
-                                              ? AppColors.accent
-                                              : border,
-                                          borderRadius: BorderRadius.circular(8),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () => setState(() => _selectedDayIndex = i),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                if (i == activeDayIndex)
+                                  Text(
+                                    '₹${game.last7DaysSpend[i].toStringAsFixed(0)}',
+                                    style: t.labelSmall?.copyWith(
+                                      color: textPrimary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  )
+                                else
+                                  const SizedBox(height: 14),
+                                const SizedBox(height: 4),
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.bottomCenter,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                                      child: FractionallySizedBox(
+                                        heightFactor: game.last7DaysSpend[i] > 0
+                                            ? (game.last7DaysSpend[i] / maxDay).clamp(0.14, 1.0)
+                                            : 0.08,
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: i == activeDayIndex ? AppColors.accent : border,
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
                                         ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                DateFormat('E').format(today.subtract(Duration(days: 6 - i))),
-                                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                      color: i == 6 ? textPrimary : textSec,
-                                      fontWeight: i == 6 ? FontWeight.w600 : FontWeight.normal,
-                                    ),
-                              ),
-                            ],
+                                const SizedBox(height: 6),
+                                Text(
+                                  DateFormat('E').format(today.subtract(Duration(days: 6 - i))),
+                                  style: t.labelSmall?.copyWith(
+                                    color: i == activeDayIndex ? textPrimary : textSec,
+                                    fontWeight: i == activeDayIndex ? FontWeight.w600 : FontWeight.normal,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                     ],
@@ -429,43 +544,22 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'Spend by category',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: textPrimary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                ),
-                InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () => Navigator.of(context).push(
+                Text('Spend by category', style: t.titleMedium?.copyWith(color: textPrimary, fontWeight: FontWeight.bold)),
+                TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+                  onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const ExpenseOverviewScreen()),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                    child: Row(
-                      children: [
-                        Text(
-                          'View all',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                color: textSec,
-                                fontWeight: FontWeight.w600,
-                              ),
-                        ),
-                        Icon(Icons.chevron_right_rounded, size: 16, color: textSec),
-                      ],
-                    ),
-                  ),
+                  child: const Text('View all'),
                 ),
               ],
             ),
-            const SizedBox(height: spaceSm),
+            const SizedBox(height: spaceXs),
             ListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: overview.categories.length,
               itemBuilder: (_, idx) {
-                final isTop = idx == 0;
                 final cat = overview.categories[idx];
                 final pct = (cat.share * 100).toStringAsFixed(0);
                 return Container(
@@ -495,20 +589,11 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                             Row(
                               children: [
                                 Expanded(
-                                  child: Text(
-                                    cat.category,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: textPrimary,
-                                    ),
-                                  ),
+                                  child: Text(cat.category, style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: textPrimary)),
                                 ),
                                 Text(
                                   '${rupeeFormat.format(cat.amount)} ($pct%)',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: textPrimary,
-                                  ),
+                                  style: t.bodyMedium?.copyWith(fontWeight: FontWeight.w600, color: textPrimary),
                                 ),
                               ],
                             ),
@@ -518,7 +603,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                               child: LinearProgressIndicator(
                                 value: cat.share,
                                 minHeight: 6,
-                                color: isTop ? AppColors.accent : border,
+                                color: AppColors.accent,
                                 backgroundColor: border.withValues(alpha: 0.45),
                               ),
                             ),
@@ -534,7 +619,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ],
 
           // ── Badges ───────────────────────────────────────────────────────
-          Text('Badges', style: Theme.of(context).textTheme.titleMedium?.copyWith(color: textPrimary, fontWeight: FontWeight.bold)),
+          Text('Badges', style: t.titleMedium?.copyWith(color: textPrimary, fontWeight: FontWeight.bold)),
           const SizedBox(height: spaceSm),
           Wrap(
             spacing: 8,
@@ -542,27 +627,26 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             children: [
               for (final b in game.badges)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: surface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: border),
+                    color: b.unlocked ? AppColors.accent : surface,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: b.unlocked ? AppColors.accent : border),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        b.unlocked ? Icons.verified_rounded : Icons.lock_outline_rounded,
+                        b.unlocked ? Icons.check_circle_rounded : Icons.lock_outline_rounded,
                         size: 16,
-                        color: b.unlocked ? AppColors.accent : textSec,
+                        color: b.unlocked ? AppColors.onAccent : textSec,
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        b.name,
-                        style: TextStyle(
-                          fontSize: 13,
+                        b.hint != null ? '${b.name} (${b.hint})' : b.name,
+                        style: t.labelSmall?.copyWith(
                           fontWeight: b.unlocked ? FontWeight.w600 : FontWeight.w500,
-                          color: b.unlocked ? textPrimary : textSec,
+                          color: b.unlocked ? AppColors.onAccent : textSec,
                         ),
                       ),
                     ],

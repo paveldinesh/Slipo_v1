@@ -35,7 +35,10 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
   late TextEditingController _totalCtrl;
   late TextEditingController _storeCtrl;
   late TextEditingController _dateCtrl;
+  late TextEditingController _warrantyMonthsCtrl;
+  late TextEditingController _expiryDateCtrl;
   DateTime _selectedDate = DateTime.now();
+  DateTime _expiryDate = DateTime.now();
   bool _hasConfirmedDate = false;
   late String _category;
   bool _saveAsWarranty = false;
@@ -76,8 +79,36 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
       }
     }
 
+    final initialMonths = existing?.warrantyMonths ?? bill?.warrantyMonths ?? 12;
+    _warrantyMonthsCtrl = TextEditingController(text: initialMonths.toString());
+    _expiryDate = DateTime(_selectedDate.year, _selectedDate.month + initialMonths, _selectedDate.day);
+    _expiryDateCtrl = TextEditingController(text: DateFormat('dd/MM/yyyy').format(_expiryDate));
+
     _totalCtrl.addListener(_onFieldChanged);
     _storeCtrl.addListener(_onFieldChanged);
+  }
+
+  void _syncExpiryFromMonths() {
+    final months = int.tryParse(_warrantyMonthsCtrl.text.trim()) ?? 0;
+    if (months > 0) {
+      _expiryDate = DateTime(_selectedDate.year, _selectedDate.month + months, _selectedDate.day);
+      _expiryDateCtrl.text = DateFormat('dd/MM/yyyy').format(_expiryDate);
+    }
+  }
+
+  Future<void> _pickExpiryDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _expiryDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2050),
+    );
+    if (picked != null && mounted) {
+      setState(() {
+        _expiryDate = picked;
+        _expiryDateCtrl.text = DateFormat('dd/MM/yyyy').format(picked);
+      });
+    }
   }
 
   void _onFieldChanged() {
@@ -96,6 +127,8 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
     _totalCtrl.dispose();
     _storeCtrl.dispose();
     _dateCtrl.dispose();
+    _warrantyMonthsCtrl.dispose();
+    _expiryDateCtrl.dispose();
     super.dispose();
   }
 
@@ -273,8 +306,10 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
       final userId = ref.read(authRepositoryProvider).currentUser?.uid ?? AppConstants.mockUserId;
       final now = DateTime.now();
       final rawTotal = double.tryParse(_totalCtrl.text.trim());
-      final total = _saveAsWarranty ? 0.0 : (rawTotal ?? 0.0);
+      final total = rawTotal ?? 0.0;
       final store = _storeCtrl.text.trim().isNotEmpty ? _storeCtrl.text.trim() : 'Unknown Store';
+      final parsedMonths = int.tryParse(_warrantyMonthsCtrl.text.trim());
+      final warrantyMonths = _saveAsWarranty ? (parsedMonths != null && parsedMonths > 0 ? parsedMonths : 12) : null;
 
       final tax = widget.parsedBill?.tax ?? 0.0;
       final shortId = 'SLP-${now.millisecondsSinceEpoch.toRadixString(36).toUpperCase().padLeft(6, '0').substring(0, 6)}';
@@ -292,7 +327,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
         invoiceNumber: '',
         products: const [],
         imageUrl: widget.imagePath,
-        warrantyMonths: _saveAsWarranty ? (widget.parsedBill?.warrantyMonths ?? 12) : null,
+        warrantyMonths: warrantyMonths,
         createdAt: now,
         updatedAt: now,
         userId: userId,
@@ -306,7 +341,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
           subtotal: total,
           totalAmount: total,
           imageUrl: widget.imagePath ?? widget.existingReceipt!.imageUrl,
-          warrantyMonths: _saveAsWarranty ? (widget.existingReceipt!.warrantyMonths ?? 12) : null,
+          warrantyMonths: warrantyMonths,
           updatedAt: now,
         );
         await repo.updateReceipt(updated);
@@ -492,24 +527,37 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(spaceMd),
                 decoration: BoxDecoration(
-                  color: surface,
+                  color: AppColors.accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: border),
+                  border: Border.all(color: AppColors.accent.withValues(alpha: 0.5)),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: () => setState(() => _saveAsWarranty = true),
-                        child: const Text('Save as warranty'),
-                      ),
+                    Text(
+                      'This looks like a warranty card. Save as warranty?',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: isDark ? Colors.white : AppColors.obsidianBlack,
+                          ),
                     ),
-                    const SizedBox(width: spaceSm),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => setState(() => _saveAsWarranty = false),
-                        child: const Text('Keep as receipt'),
-                      ),
+                    const SizedBox(height: spaceSm),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: () => setState(() => _saveAsWarranty = true),
+                            child: const Text('Save as warranty'),
+                          ),
+                        ),
+                        const SizedBox(width: spaceSm),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => setState(() => _saveAsWarranty = false),
+                            child: const Text('Keep as bill'),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -626,9 +674,9 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                                   color: textPrimary,
                                   fontWeight: FontWeight.w600,
                                 ),
-                            decoration: const InputDecoration(
-                              labelText: 'Store',
-                              hintText: 'Store name',
+                            decoration: InputDecoration(
+                              labelText: _saveAsWarranty ? 'Product name' : 'Store',
+                              hintText: _saveAsWarranty ? 'Product name' : 'Store name',
                               border: InputBorder.none,
                               isDense: true,
                               contentPadding: EdgeInsets.zero,
@@ -671,7 +719,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                                   fontWeight: FontWeight.w600,
                                 ),
                             decoration: InputDecoration(
-                              labelText: 'Date',
+                              labelText: _saveAsWarranty ? 'Purchase date' : 'Date',
                               hintText: _hasConfirmedDate ? null : 'Tap to confirm date',
                               border: InputBorder.none,
                               isDense: true,
@@ -687,6 +735,92 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                       ],
                     ),
                   ),
+                  if (_saveAsWarranty) ...[
+                    const SizedBox(height: spaceSm),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: spaceSm, vertical: 8),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: border),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(Icons.verified_user_outlined, color: textPrimary, size: 18),
+                          ),
+                          const SizedBox(width: spaceMd),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _warrantyMonthsCtrl,
+                              keyboardType: TextInputType.number,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              onChanged: (_) => setState(_syncExpiryFromMonths),
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                              decoration: const InputDecoration(
+                                labelText: 'Warranty (months)',
+                                border: InputBorder.none,
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: spaceSm),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: spaceSm, vertical: 8),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: border),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(Icons.event_outlined, color: textPrimary, size: 18),
+                          ),
+                          const SizedBox(width: spaceMd),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _expiryDateCtrl,
+                              readOnly: true,
+                              onTap: _pickExpiryDate,
+                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    color: textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                              decoration: const InputDecoration(
+                                labelText: 'Expiry date',
+                                border: InputBorder.none,
+                                isDense: true,
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: _pickExpiryDate,
+                            icon: Icon(Icons.calendar_today_outlined, color: textPrimary, size: 18),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: spaceSm),
 
                   // Category

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// AppColors — Brand palette: obsidian base (#121318), cyan accent (#00D2B8).
+/// AppColors — Light surface palette: dark obsidian base (#18181D), cyan accent (#0ECEB5).
 class AppColors {
   // ── ReceiptVault Brand Guideline v1.0 Official Tokens ─────────────────────────────
   /// Core brand black (#121318) — primary logo color, primary buttons, high-contrast text
@@ -14,8 +14,8 @@ class AppColors {
   /// Floating bottom navigation capsule background (#1B1C22)
   static const Color capsuleNavBar = Color(0xFF1B1C22);
 
-  /// Primary accent (#00D2B8) — highlights, active states, key CTAs
-  static const Color neonCyan = Color(0xFF00D2B8);
+  /// Primary accent (#0ECEB5) — highlights, active states, key CTAs
+  static const Color neonCyan = Color(0xFF0ECEB5);
   /// Tertiary accent (#0066FF) — links, secondary CTAs, data viz
   static const Color electricBlue = Color(0xFF0066FF);
 

@@ -14,7 +14,7 @@ class AppColors {
 
   // Primary & Accents
   static const obsidianBlack = Color(0xFF121318);
-  static const neonCyan = Color(0xFF00D2B8);
+  static const neonCyan = Color(0xFF0ECEB5);
   static const primary = obsidianBlack;
   static const primaryDark = Color(0xFF0F1015);
   static const primaryMid = Color(0xFF1B1C22);
