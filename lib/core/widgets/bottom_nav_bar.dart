@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import '../../theme/app_colors.dart';
 
@@ -10,9 +9,8 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = GoRouterState.of(context).uri.path;
-    Widget item(String svgAsset, String label, String path) {
+    Widget item(IconData icon, String label, String path) {
       final active = loc.startsWith(path);
-      final iconColor = active ? AppColors.onAccent : AppColors.navBarInactiveIcon;
       return Tooltip(
         message: label,
         child: SizedBox(
@@ -31,11 +29,10 @@ class MainShell extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                   color: active ? AppColors.accent : Colors.transparent,
                 ),
-                child: SvgPicture.asset(
-                  svgAsset,
-                  width: 24,
-                  height: 24,
-                  colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
+                child: Icon(
+                  icon,
+                  size: 24,
+                  color: active ? AppColors.onAccent : AppColors.navBarInactiveIcon,
                 ),
               ),
             ),
@@ -67,9 +64,9 @@ class MainShell extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                item('assets/icons/android/lucide/layout-dashboard.svg', 'Home', '/home'),
+                item(Icons.home_rounded, 'Home', '/home'),
                 const SizedBox(width: 24),
-                item('assets/icons/android/lucide/chart-column.svg', 'Stats', '/stats'),
+                item(Icons.bar_chart_rounded, 'Stats', '/stats'),
                 const SizedBox(width: 24),
                 Tooltip(
                   message: 'Scan receipt',
@@ -98,9 +95,9 @@ class MainShell extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 24),
-                item('assets/icons/android/lucide/receipt-text.svg', 'Receipts', '/receipts'),
+                item(Icons.receipt_long_rounded, 'Receipts', '/receipts'),
                 const SizedBox(width: 24),
-                item('assets/icons/android/lucide/certificate.svg', 'Warranty', '/warranty'),
+                item(Icons.shield_rounded, 'Warranty', '/warranty'),
               ],
             ),
           ),

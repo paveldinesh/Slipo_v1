@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'dashboard_controller.dart';
@@ -300,21 +301,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     Row(
                       children: [
                         _QuickTile(
-                          icon: Icons.receipt_long_outlined,
+                          svgAsset: 'assets/icons/android/lucide/receipt-text.svg',
                           label: 'Receipts',
                           count: '${s.totalCount}',
                           onTap: () => context.go('/receipts'),
                         ),
                         const SizedBox(width: 12),
                         _QuickTile(
-                          icon: Icons.verified_user_outlined,
+                          svgAsset: 'assets/icons/android/lucide/certificate.svg',
                           label: 'Warranties',
                           count: '${s.activeWarranties}',
                           onTap: () => context.go('/warranty'),
                         ),
                         const SizedBox(width: 12),
                         _QuickTile(
-                          icon: Icons.schedule_rounded,
+                          svgAsset: 'assets/icons/android/lucide/clock-exclamation-point.svg',
                           label: 'Expiring',
                           count: '${s.expiringWarranties.length}',
                           countColor: hasExpiring ? AppColors.warning : null,
@@ -322,7 +323,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         ),
                         const SizedBox(width: 12),
                         _QuickTile(
-                          icon: Icons.bar_chart_rounded,
+                          svgAsset: 'assets/icons/android/lucide/chart-column.svg',
                           label: 'Stats',
                           onTap: () => context.go('/stats'),
                         ),
@@ -492,14 +493,14 @@ class _HeroPill extends StatelessWidget {
 }
 
 class _QuickTile extends StatelessWidget {
-  final IconData icon;
+  final String svgAsset;
   final String label;
   final String? count;
   final Color? countColor;
   final VoidCallback onTap;
 
   const _QuickTile({
-    required this.icon,
+    required this.svgAsset,
     required this.label,
     this.count,
     this.countColor,
@@ -523,7 +524,12 @@ class _QuickTile extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, size: 22, color: AppColors.obsidianBlack),
+                  SvgPicture.asset(
+                    svgAsset,
+                    width: 22,
+                    height: 22,
+                    colorFilter: const ColorFilter.mode(AppColors.obsidianBlack, BlendMode.srcIn),
+                  ),
                   const SizedBox(height: 6),
                   Text(
                     label,

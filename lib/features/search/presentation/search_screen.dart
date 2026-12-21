@@ -3,8 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'search_controller.dart';
+import '../../home/presentation/dashboard_controller.dart';
+import '../../receipt/data/receipt_repository.dart';
+import '../../receipt/domain/receipt_model.dart';
 import '../../../widgets/receipt_ui.dart';
 import '../../../theme/app_colors.dart';
+import '../../../core/constants/dimensions.dart';
 import '../../../core/constants/spacing.dart';
 
 
@@ -38,6 +42,71 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     super.dispose();
   }
 
+  Future<void> _showRowMenu(ReceiptModel r) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Edit'),
+              onTap: () => Navigator.pop(ctx, 'edit'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+              title: const Text('Delete', style: TextStyle(color: AppColors.error)),
+              onTap: () => Navigator.pop(ctx, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'edit') {
+      context.push('/preview', extra: {'receipt': r, 'imagePath': r.imageUrl});
+    } else if (action == 'delete') {
+      await _confirmDelete(r);
+    }
+  }
+
+  Future<void> _confirmDelete(ReceiptModel r) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete this receipt?'),
+        content: const Text("This can't be undone."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final repo = ref.read(receiptRepositoryProvider);
+    await repo.deleteReceipt(r.id);
+    ref.invalidate(dashboardReceiptsProvider);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 5),
+        content: const Text('Receipt deleted'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            await repo.addReceipt(r);
+            ref.invalidate(dashboardReceiptsProvider);
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final results = ref.watch(searchResultsProvider);
@@ -60,21 +129,24 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(spaceLg, spaceMd, spaceLg, spaceSm),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
                   Text(
-                    'Search',
+                    'Receipts',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       color: textPrimary,
-                      fontSize: 24,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Search and filter your receipts',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec),
+                  const Spacer(),
+                  SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: IconButton(
+                      tooltip: 'Filter',
+                      onPressed: () {},
+                      icon: Icon(Icons.filter_list_rounded, color: textPrimary, size: 22),
+                    ),
                   ),
                 ],
               ),
@@ -145,17 +217,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         decoration: BoxDecoration(
                           color: sel
-                              ? (isDark ? Colors.white : AppColors.obsidianBlack)
-                              : (isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill),
+                              ? AppColors.accent
+                              : (isDark ? AppColors.surfaceVariantDark : const Color(0xFFF4F4F6)),
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           f,
                           style: Theme.of(context).textTheme.labelSmall?.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: sel
-                                ? (isDark ? Colors.black : Colors.white)
-                                : textSec,
+                            color: sel ? Colors.white : textPrimary,
                           ),
                         ),
                       ),
@@ -175,19 +245,47 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             // ── Result list ────────────────────────────────────────────────
             Expanded(
               child: results.isEmpty
-                  ? Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.search_off_rounded, size: 52, color: textSec.withValues(alpha: 0.3)),
-                        const SizedBox(height: spaceMd),
-                        Text('No receipts found', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec)),
-                        const SizedBox(height: spaceXs),
-                        Text('Try a different search term', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec.withValues(alpha: 0.6))),
-                      ])
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(spaceLg),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.receipt_long_outlined, size: 48, color: textSec.withValues(alpha: 0.45)),
+                            const SizedBox(height: spaceMd),
+                            if (_textCtrl.text.trim().isNotEmpty) ...[
+                              Text(
+                                "No matches for '${_textCtrl.text.trim()}'",
+                                style: Theme.of(context).textTheme.titleMedium?.copyWith(color: textPrimary),
+                              ),
+                              const SizedBox(height: spaceSm),
+                              TextButton(
+                                onPressed: () {
+                                  _textCtrl.clear();
+                                  ref.read(searchQueryProvider.notifier).state = '';
+                                },
+                                child: const Text('Clear search'),
+                              ),
+                            ] else ...[
+                              Text(
+                                'No receipts yet',
+                                style: Theme.of(context).textTheme.titleMedium?.copyWith(color: textPrimary),
+                              ),
+                              const SizedBox(height: spaceMd),
+                              FilledButton(
+                                style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
+                                onPressed: () => context.push('/scan'),
+                                child: const Text('Scan a bill'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    )
                   : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(spaceLg, 0, spaceLg, 80),
+                      padding: const EdgeInsets.fromLTRB(spaceLg, 0, spaceLg, AppDimensions.bottomNavClearance),
                       itemCount: results.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: spaceSm),
+                      separatorBuilder: (_, __) => const SizedBox(height: 12),
                       itemBuilder: (context, index) {
                         final r = results[index];
                         final parts = r.merchant.split(' | ');
@@ -196,6 +294,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
                         String? warrantyLabel;
                         Color? wBg, wFg;
+                        bool isExpiredWarranty = false;
                         if (r.warrantyMonths != null && r.warrantyMonths! > 0) {
                           final exp = warrantyExpiry(r);
                           final diff = exp.difference(DateTime.now()).inDays;
@@ -203,11 +302,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             warrantyLabel = '${diff}D LEFT';
                             wBg = diff <= 30 ? AppColors.warningLight : AppColors.warrantyGreenBg;
                             wFg = diff <= 30 ? AppColors.warning : AppColors.warrantyGreenFg;
+                          } else {
+                            isExpiredWarranty = true;
                           }
                         }
 
                         return GestureDetector(
                           onTap: () => context.push('/receipt/${r.id}'),
+                          onLongPress: () => _showRowMenu(r),
                           child: Container(
                             padding: const EdgeInsets.all(spaceMd),
                             decoration: BoxDecoration(
@@ -283,8 +385,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(
-                                      '-${rupee.format(r.totalAmount)}',
-                                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold, color: AppColors.error)),
+                                      rupee.format(r.totalAmount),
+                                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                            color: isExpiredWarranty ? AppColors.error : textPrimary,
+                                          ),
+                                    ),
                                     if (warrantyLabel != null) ...[
                                       const SizedBox(height: spaceXs),
                                       Container(
@@ -293,7 +399,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                                         child: Text(warrantyLabel, style: Theme.of(context).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: wFg))),
                                     ],
                                   ]),
-                                const SizedBox(width: spaceSm),
+                                SizedBox(
+                                  width: 36,
+                                  height: 36,
+                                  child: IconButton(
+                                    padding: EdgeInsets.zero,
+                                    tooltip: 'More',
+                                    icon: Icon(Icons.more_horiz_rounded, color: textSec, size: 20),
+                                    onPressed: () => _showRowMenu(r),
+                                  ),
+                                ),
                                 Icon(Icons.chevron_right_rounded, color: textSec, size: 18),
                               ])));
                       })),

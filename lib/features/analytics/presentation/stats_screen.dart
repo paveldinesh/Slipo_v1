@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -136,7 +137,6 @@ class StatsScreen extends ConsumerStatefulWidget {
 
 class _StatsScreenState extends ConsumerState<StatsScreen> {
   DateTime _selectedMonth = DateTime(DateTime.now().year, DateTime.now().month);
-  int? _selectedDayIndex;
 
   bool get _isCurrentMonth {
     final now = DateTime.now();
@@ -163,36 +163,52 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
     final textPrimary = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
     final textSec = isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
 
-    final maxDay = game.last7DaysSpend.fold<double>(1.0, (a, b) => a > b ? a : b);
     final rupeeFormat = NumberFormat.currency(locale: 'en_IN', symbol: AppConstants.currencyRupee, decimalDigits: 2);
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-
-    // Compute previous 7 days total for delta badge
     final receipts = ref.watch(dashboardReceiptsProvider).value ?? const <ReceiptModel>[];
-    final current7Total = game.last7DaysSpend.fold<double>(0.0, (a, b) => a + b);
-    double prev7Total = 0.0;
-    for (final r in receipts) {
-      final d = DateTime(r.purchaseDate.year, r.purchaseDate.month, r.purchaseDate.day);
-      final diff = today.difference(d).inDays;
-      if (diff >= 7 && diff < 14 && r.totalAmount > 0) {
-        prev7Total += r.totalAmount;
-      }
-    }
-    final int? deltaPct = prev7Total > 0
-        ? (((current7Total - prev7Total) / prev7Total) * 100).round()
-        : (current7Total > 0 ? 100 : null);
 
-    // Tallest day index for default highlight/label
-    int tallestIndex = 6;
-    double tallestVal = -1;
-    for (int i = 0; i < game.last7DaysSpend.length; i++) {
-      if (game.last7DaysSpend[i] >= tallestVal) {
-        tallestVal = game.last7DaysSpend[i];
-        tallestIndex = i;
+    // Last 6 months spend totals (oldest -> newest)
+    final sixMonths = List.generate(6, (i) => DateTime(now.year, now.month - (5 - i)));
+    final sixMonthTotals = List<double>.filled(6, 0.0);
+    for (final r in receipts) {
+      if (r.totalAmount <= 0 || (r.warrantyMonths ?? 0) > 0) continue;
+      for (int i = 0; i < 6; i++) {
+        if (r.purchaseDate.year == sixMonths[i].year && r.purchaseDate.month == sixMonths[i].month) {
+          sixMonthTotals[i] += r.totalAmount;
+        }
       }
     }
-    final activeDayIndex = _selectedDayIndex ?? tallestIndex;
+    final maxMonth = sixMonthTotals.fold<double>(1.0, (a, b) => a > b ? a : b);
+
+    // Month-over-month delta
+    final prevMonth = DateTime(_selectedMonth.year, _selectedMonth.month - 1);
+    final prevMonthTotal = computeMonthlyOverview(receipts, prevMonth).totalSpent;
+    final int? momDelta = prevMonthTotal > 0
+        ? (((overview.totalSpent - prevMonthTotal) / prevMonthTotal) * 100).round()
+        : null;
+
+    // Top merchant this month
+    final byMerchant = <String, double>{};
+    for (final r in receipts) {
+      if (r.purchaseDate.year == _selectedMonth.year &&
+          r.purchaseDate.month == _selectedMonth.month &&
+          r.totalAmount > 0 &&
+          (r.warrantyMonths ?? 0) == 0) {
+        final name = r.merchant.split(' | ').last.trim();
+        if (name.isNotEmpty) {
+          byMerchant[name] = (byMerchant[name] ?? 0.0) + r.totalAmount;
+        }
+      }
+    }
+    final sortedMerchants = byMerchant.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final topMerchant = sortedMerchants.isNotEmpty ? sortedMerchants.first : null;
+
+    // Warranties ending soon (next 30 days)
+    final expiringCount = receipts.where((r) {
+      if ((r.warrantyMonths ?? 0) <= 0) return false;
+      final diff = warrantyExpiry(r).difference(now).inDays;
+      return diff >= 0 && diff <= 30;
+    }).length;
 
     // Biggest spend category logic (skip "Other" when another real category exists)
     final topCat = overview.categories.isNotEmpty ? overview.categories.first : null;
@@ -209,7 +225,24 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         backgroundColor: bg,
         elevation: 0,
         centerTitle: false,
-        title: Text('Stats', style: t.titleLarge?.copyWith(color: textPrimary)),
+        title: Text('Statistics', style: t.titleLarge?.copyWith(color: textPrimary, fontWeight: FontWeight.bold)),
+        actions: [
+          SizedBox(
+            width: 44,
+            height: 44,
+            child: IconButton(
+              tooltip: 'Share summary',
+              icon: Icon(Icons.share_outlined, color: textPrimary, size: 22),
+              onPressed: () {
+                final label = DateFormat('MMMM yyyy').format(_selectedMonth);
+                Clipboard.setData(ClipboardData(text: 'Slipo Stats ($label): ${rupeeFormat.format(overview.totalSpent)}'));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Stats summary copied to clipboard')),
+                );
+              },
+            ),
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppDimensions.screenPadding, spaceSm, AppDimensions.screenPadding, AppDimensions.bottomNavClearance),
@@ -218,7 +251,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: spaceXs, vertical: 2),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.surfaceDark : AppColors.softLightFill,
+              color: isDark ? AppColors.surfaceDark : const Color(0xFFF4F4F6),
               borderRadius: BorderRadius.circular(999),
             ),
             child: Row(
@@ -246,88 +279,172 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               ],
             ),
           ),
-          const SizedBox(height: spaceMd),
+          const SizedBox(height: 16),
 
-          // ── Total Spent (Hero Dark Card) ─────────────────────────────────
-          Container(
-            padding: const EdgeInsets.all(spaceLg),
-            decoration: BoxDecoration(
-              color: AppColors.heroDark,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Total spent', style: t.bodySmall?.copyWith(color: Colors.white70)),
-                      const SizedBox(height: 4),
-                      AmountText(
-                        overview.totalSpent,
-                        style: t.headlineMedium!.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text('This month', style: t.bodySmall?.copyWith(color: Colors.white60)),
-                    ],
+          // ── Summary Row above Chart ──────────────────────────────────────
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Total spent', style: t.bodySmall?.copyWith(color: textSec)),
+                    const SizedBox(height: 2),
+                    AmountText(
+                      overview.totalSpent,
+                      style: t.headlineMedium!.copyWith(fontWeight: FontWeight.bold, color: textPrimary),
+                    ),
+                    Text('This month', style: t.bodySmall?.copyWith(color: textSec)),
+                  ],
+                ),
+              ),
+              if (momDelta != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: (momDelta >= 0 ? Colors.green : AppColors.error).withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${momDelta >= 0 ? '+' : ''}$momDelta% vs last month',
+                    style: t.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: momDelta >= 0 ? Colors.green.shade700 : AppColors.error,
+                    ),
                   ),
                 ),
-                Tooltip(
-                  message: 'Highest day: ${rupeeFormat.format(tallestVal > 0 ? tallestVal : 0)}',
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // ── 6-Month Indigo Bar Chart Block ───────────────────────────────
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.accent,
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 6),
+                    Text('Spent', style: t.labelMedium?.copyWith(color: Colors.white)),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 140,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      for (int i = 0; i < 4; i++)
-                        Container(
-                          width: 12,
-                          height: 16.0 + i * 11.0,
-                          margin: const EdgeInsets.only(left: 6),
-                          decoration: BoxDecoration(
-                            color: i == 3 ? AppColors.accent : Colors.white24,
-                            borderRadius: BorderRadius.circular(4),
+                      for (int i = 0; i < 6; i++)
+                        Expanded(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () => setState(() => _selectedMonth = sixMonths[i]),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.bottomCenter,
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                                      child: FractionallySizedBox(
+                                        heightFactor: sixMonthTotals[i] > 0
+                                            ? (sixMonthTotals[i] / maxMonth).clamp(0.14, 1.0)
+                                            : 0.06,
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: (sixMonths[i].year == _selectedMonth.year &&
+                                                    sixMonths[i].month == _selectedMonth.month)
+                                                ? Colors.white
+                                                : Colors.white.withValues(alpha: 0.4),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: (sixMonths[i].year == _selectedMonth.year &&
+                                            sixMonths[i].month == _selectedMonth.month)
+                                        ? Colors.white
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    DateFormat('MMM').format(sixMonths[i]),
+                                    style: t.labelSmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      color: (sixMonths[i].year == _selectedMonth.year &&
+                                              sixMonths[i].month == _selectedMonth.month)
+                                          ? AppColors.accent
+                                          : Colors.white.withValues(alpha: 0.85),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                     ],
                   ),
                 ),
+                if (overview.categories.isEmpty && overview.totalSpent <= 0) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    'No receipts this month. Scan a bill to start.',
+                    style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                  ),
+                ],
               ],
             ),
           ),
-          const SizedBox(height: spaceMd),
+          const SizedBox(height: 24),
 
-          // ── Empty State (no receipts this month) ─────────────────────────
-          if (overview.categories.isEmpty && overview.totalSpent <= 0) ...[
-            Container(
-              padding: const EdgeInsets.all(spaceLg),
-              decoration: BoxDecoration(
-                color: surface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: border),
-              ),
-              child: Column(
-                children: [
-                  Icon(Icons.receipt_long_outlined, size: 36, color: textSec),
-                  const SizedBox(height: spaceSm),
-                  Text('No receipts this month yet', style: t.titleMedium?.copyWith(color: textPrimary)),
-                  const SizedBox(height: spaceXs),
-                  Text('Scan a bill to see your spending insights.', style: t.bodySmall?.copyWith(color: textSec)),
-                  const SizedBox(height: spaceMd),
-                  SizedBox(
-                    height: 44,
-                    child: FilledButton.icon(
-                      onPressed: () => context.push('/scan'),
-                      icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                      label: const Text('Scan'),
-                    ),
-                  ),
-                ],
+          // ── 3 Insight Cards ──────────────────────────────────────────────
+          if (nextRealCat != null) ...[
+            _InsightCard(
+              title: 'Biggest category',
+              subtitle: topIsOther
+                  ? '${nextRealCat.category} • Add categories for better insights'
+                  : nextRealCat.category,
+              value: '${rupeeFormat.format(nextRealCat.amount)} (${(nextRealCat.share * 100).toStringAsFixed(0)}%)',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ExpenseOverviewScreen()),
               ),
             ),
-            const SizedBox(height: spaceMd),
+            const SizedBox(height: 12),
           ],
+          if (topMerchant != null) ...[
+            _InsightCard(
+              title: 'Top merchant',
+              subtitle: topMerchant.key,
+              value: rupeeFormat.format(topMerchant.value),
+              onTap: () => context.go('/receipts'),
+            ),
+            const SizedBox(height: 12),
+          ],
+          _InsightCard(
+            title: 'Warranties ending soon',
+            subtitle: expiringCount == 1 ? '1 expiring in 30 days' : '$expiringCount expiring in 30 days',
+            value: '$expiringCount',
+            onTap: () => context.go('/warranty'),
+          ),
+          const SizedBox(height: 24),
 
           // ── Level / XP & Streak (equal height) ───────────────────────────
           IntrinsicHeight(
@@ -384,160 +501,6 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ),
           const SizedBox(height: spaceMd),
 
-          // ── Biggest Category Insight Banner ──────────────────────────────
-          if (nextRealCat != null) ...[
-            InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ExpenseOverviewScreen()),
-              ),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: 14),
-                decoration: BoxDecoration(
-                  color: AppColors.accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.bar_chart_rounded, color: AppColors.accent, size: 22),
-                        const SizedBox(width: spaceSm),
-                        Expanded(
-                          child: RichText(
-                            text: TextSpan(
-                              style: t.bodyMedium?.copyWith(
-                                color: isDark ? textPrimary : AppColors.obsidianBlack,
-                              ),
-                              children: [
-                                const TextSpan(text: 'Your biggest spend is '),
-                                TextSpan(
-                                  text: nextRealCat.category,
-                                  style: const TextStyle(fontWeight: FontWeight.bold),
-                                ),
-                                const TextSpan(text: ' at '),
-                                TextSpan(
-                                  text: '${(nextRealCat.share * 100).toStringAsFixed(0)}%',
-                                  style: const TextStyle(fontWeight: FontWeight.bold),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Icon(Icons.chevron_right_rounded, color: isDark ? textSec : AppColors.obsidianBlack, size: 20),
-                      ],
-                    ),
-                    if (topIsOther) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        'Tip: add categories to get better insights.',
-                        style: t.bodySmall?.copyWith(color: isDark ? textSec : AppColors.obsidianBlack),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: spaceMd),
-          ],
-
-          // ── Weekly Bar Chart (last 7 days) ───────────────────────────────
-          Container(
-            padding: const EdgeInsets.all(spaceMd),
-            decoration: BoxDecoration(
-              color: surface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Last 7 days', style: t.titleSmall?.copyWith(color: textPrimary, fontWeight: FontWeight.w600)),
-                    if (deltaPct != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: AppColors.accent.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          '${deltaPct >= 0 ? '↑ +' : '↓ '}$deltaPct%',
-                          style: t.labelSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: isDark ? AppColors.accent : AppColors.obsidianBlack,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: spaceMd),
-                SizedBox(
-                  height: 112,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      for (int i = 0; i < game.last7DaysSpend.length; i++)
-                        Expanded(
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: () => setState(() => _selectedDayIndex = i),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.end,
-                              children: [
-                                if (i == activeDayIndex)
-                                  Text(
-                                    '₹${game.last7DaysSpend[i].toStringAsFixed(0)}',
-                                    style: t.labelSmall?.copyWith(
-                                      color: textPrimary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  )
-                                else
-                                  const SizedBox(height: 14),
-                                const SizedBox(height: 4),
-                                Expanded(
-                                  child: Align(
-                                    alignment: Alignment.bottomCenter,
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                                      child: FractionallySizedBox(
-                                        heightFactor: game.last7DaysSpend[i] > 0
-                                            ? (game.last7DaysSpend[i] / maxDay).clamp(0.14, 1.0)
-                                            : 0.08,
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: i == activeDayIndex ? AppColors.accent : border,
-                                            borderRadius: BorderRadius.circular(8),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  DateFormat('E').format(today.subtract(Duration(days: 6 - i))),
-                                  style: t.labelSmall?.copyWith(
-                                    color: i == activeDayIndex ? textPrimary : textSec,
-                                    fontWeight: i == activeDayIndex ? FontWeight.w600 : FontWeight.normal,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
           const SizedBox(height: spaceLg),
 
           // ── Spend by Category ────────────────────────────────────────────
@@ -677,5 +640,72 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
       default:
         return Icons.category_outlined;
     }
+  }
+}
+
+class _InsightCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String value;
+  final VoidCallback onTap;
+
+  const _InsightCard({
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final t = Theme.of(context).textTheme;
+    return Material(
+      color: isDark ? AppColors.surfaceVariantDark : const Color(0xFFF4F4F6),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: t.labelMedium?.copyWith(color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight)),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: t.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                value,
+                style: t.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20,
+                color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
