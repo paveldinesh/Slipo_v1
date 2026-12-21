@@ -196,7 +196,7 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> with SingleTick
                     Row(
                       children: [
                         GestureDetector(
-                          onTap: () => context.go('/search'),
+                          onTap: () => context.go('/receipts'),
                           child: Container(
                             width: 36,
                             height: 36,

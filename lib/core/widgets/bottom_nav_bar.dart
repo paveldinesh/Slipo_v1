@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import '../../theme/app_colors.dart';
 
@@ -9,8 +10,9 @@ class MainShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = GoRouterState.of(context).uri.path;
-    Widget item(IconData icon, String label, String path) {
+    Widget item(String svgAsset, String label, String path) {
       final active = loc.startsWith(path);
+      final iconColor = active ? AppColors.onAccent : AppColors.navBarInactiveIcon;
       return Tooltip(
         message: label,
         child: SizedBox(
@@ -27,12 +29,13 @@ class MainShell extends StatelessWidget {
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  color: active ? Colors.white : Colors.transparent,
+                  color: active ? AppColors.accent : Colors.transparent,
                 ),
-                child: Icon(
-                  icon,
-                  size: 24,
-                  color: active ? AppColors.obsidianBlack : AppColors.navBarInactiveIcon,
+                child: SvgPicture.asset(
+                  svgAsset,
+                  width: 24,
+                  height: 24,
+                  colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
                 ),
               ),
             ),
@@ -64,9 +67,9 @@ class MainShell extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                item(Icons.home_rounded, 'Home', '/home'),
+                item('assets/icons/android/lucide/layout-dashboard.svg', 'Home', '/home'),
                 const SizedBox(width: 24),
-                item(Icons.bar_chart_rounded, 'Stats', '/stats'),
+                item('assets/icons/android/lucide/chart-column.svg', 'Stats', '/stats'),
                 const SizedBox(width: 24),
                 Tooltip(
                   message: 'Scan receipt',
@@ -79,7 +82,7 @@ class MainShell extends StatelessWidget {
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(
-                          color: AppColors.scanAccent,
+                          color: AppColors.accent,
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
@@ -89,15 +92,15 @@ class MainShell extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: const Icon(Icons.add_rounded, color: AppColors.obsidianBlack, size: 24),
+                        child: const Icon(Icons.add_rounded, color: Colors.white, size: 24),
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(width: 24),
-                item(Icons.search_rounded, 'Search', '/search'),
+                item('assets/icons/android/lucide/receipt-text.svg', 'Receipts', '/receipts'),
                 const SizedBox(width: 24),
-                item(Icons.shield_rounded, 'Warranty', '/warranty'),
+                item('assets/icons/android/lucide/certificate.svg', 'Warranty', '/warranty'),
               ],
             ),
           ),

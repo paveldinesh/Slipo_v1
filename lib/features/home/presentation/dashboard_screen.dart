@@ -112,7 +112,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             gradient: LinearGradient(
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
-                              colors: [Color(0xFF18181D), Color(0xFF2A2D38)],
+                              colors: [AppColors.brandIndigo, AppColors.brandIndigoLight],
                             ),
                           ),
                         ),
@@ -303,7 +303,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           icon: Icons.receipt_long_outlined,
                           label: 'Receipts',
                           count: '${s.totalCount}',
-                          onTap: () => context.go('/search'),
+                          onTap: () => context.go('/receipts'),
                         ),
                         const SizedBox(width: 12),
                         _QuickTile(
@@ -345,13 +345,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ),
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 112),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(
+                    height: 44,
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                       Text('Recent receipts', style: t.titleLarge),
-                      if (s.totalSpendMonth == 0 && s.recentReceipts.isNotEmpty)
-                        Text('Showing all time', style: t.bodySmall),
-                    ]),
-                    const Spacer(),
+                      const Spacer(),
                     PopupMenuButton<String>(
                       icon: const Icon(Icons.filter_list_rounded, size: 20),
                       tooltip: 'Filter receipts',
@@ -381,11 +379,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       },
                     ),
                     TextButton(
-                      onPressed: () => context.go('/search'),
-                      style: TextButton.styleFrom(foregroundColor: AppColors.obsidianBlack),
+                      onPressed: () => context.go('/receipts'),
+                      style: TextButton.styleFrom(foregroundColor: AppColors.accent),
                       child: const Text('View all'),
                     ),
-                  ]),
+                    ]),
+                  ),
                   if (_selectedCategory != null || _dateFilter != 'All')
                     Padding(
                       padding: const EdgeInsets.only(top: 6, bottom: 4),
@@ -406,12 +405,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           ),
                       ]),
                     ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
                   Builder(builder: (context) {
                     final filtered = _applyFilters(s.recentReceipts);
                     if (filtered.isEmpty) {
                       return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 40),
+                        padding: const EdgeInsets.symmetric(vertical: 24),
                         child: Center(
                           child: Column(children: [
                             const Icon(Icons.receipt_long_rounded, size: 40),

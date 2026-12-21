@@ -90,7 +90,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
-            path: '/search',
+            path: '/receipts',
             pageBuilder: (context, state) => CustomTransitionPage(
               key: state.pageKey,
               child: const SearchScreen(),

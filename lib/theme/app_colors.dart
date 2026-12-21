@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// AppColors — Light surface palette: dark obsidian base (#18181D), cyan accent (#0ECEB5).
+/// AppColors — Light surface palette: white bg, #F4F4F6 cards, #18181D text, #3C3DF9 primary accent.
 class AppColors {
   // ── ReceiptVault Brand Guideline v1.0 Official Tokens ─────────────────────────────
   /// Core brand black (#121318) — primary logo color, primary buttons, high-contrast text
@@ -14,9 +14,10 @@ class AppColors {
   /// Floating bottom navigation capsule background (#1B1C22)
   static const Color capsuleNavBar = Color(0xFF1B1C22);
 
-  /// Primary accent — obsidian for neutral UI; cyan is reserved for scanAccent only
-  static const Color neonCyan = Color(0xFF0ECEB5);
-  static const Color scanAccent = neonCyan;
+  /// Primary brand accent (#3C3DF9) — nav "+", active states, buttons, links, charts
+  static const Color brandIndigo = Color(0xFF3C3DF9);
+  static const Color brandIndigoLight = Color(0xFF5B5CFF);
+  static const Color scanAccent = brandIndigo;
   /// Tertiary accent (#0066FF) — links, secondary CTAs, data viz
   static const Color electricBlue = Color(0xFF0066FF);
 
@@ -46,9 +47,9 @@ class AppColors {
   static const Color navBarInactiveIcon = Color(0xFF8E929B);
   
   // Vibrant Dots & Stacked Card Graphic Accents
-  static const Color dotCyan = neonCyan;
+  static const Color dotCyan = brandIndigo;
   static const Color dotBlue = electricBlue;
-  static const Color cardStackCyan = neonCyan;
+  static const Color cardStackCyan = brandIndigo;
   static const Color cardStackBlue = electricBlue;
 
   // ── Primary Palette (Sleek Black) ──────────────────────────────────────────
@@ -58,7 +59,7 @@ class AppColors {
   static const Color primaryLight = softLightFill;
 
   // ── Accents ────────────────────────────────────────────────────────────────
-  static const Color accent = obsidianBlack;
+  static const Color accent = brandIndigo;
   static const Color onAccent = Colors.white;
 
   // ── Text Palette ───────────────────────────────────────────────────────────
