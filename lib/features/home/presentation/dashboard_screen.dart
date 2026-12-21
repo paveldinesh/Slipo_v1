@@ -111,7 +111,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     ]),
                     const SizedBox(height: 20),
                     InkWell(
-                      onTap: () => context.go('/analytics'),
+                      onTap: () => context.go('/stats'),
                       borderRadius: BorderRadius.circular(12),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -154,7 +154,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       _Stat(
                         'This month',
                         '${s.recentReceipts.where((r) => r.purchaseDate.year == DateTime.now().year && r.purchaseDate.month == DateTime.now().month).length}',
-                        () => context.go('/analytics'),
+                        () => context.go('/stats'),
                       ),
                     ]),
                   ]),
@@ -170,7 +170,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   _Pill(Icons.edit_outlined, 'Manual', () => context.push('/preview', extra: {'isManualEntry': true})),
                   const SizedBox(width: 8),
                   TextButton(
-                    onPressed: () => context.go('/analytics'),
+                    onPressed: () => context.go('/stats'),
                     child: const Text('Stats'),
                   ),
                 ]),
@@ -186,7 +186,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 112),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Text('Recent receipts', style: t.titleLarge),
+                    Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Recent receipts', style: t.titleLarge),
+                      if (s.totalSpendMonth == 0 && s.recentReceipts.isNotEmpty)
+                        Text('Showing all time', style: t.bodySmall),
+                    ]),
                     const Spacer(),
                     PopupMenuButton<String>(
                       icon: const Icon(Icons.filter_list_rounded, size: 20),
@@ -216,7 +220,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         ];
                       },
                     ),
-                    TextButton(onPressed: () => context.go('/search'), child: const Text('View all')),
+                    TextButton(
+                      onPressed: () => context.go('/search'),
+                      style: TextButton.styleFrom(foregroundColor: AppColors.obsidianBlack),
+                      child: const Text('View all'),
+                    ),
                   ]),
                   if (_selectedCategory != null || _dateFilter != 'All')
                     Padding(

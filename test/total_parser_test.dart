@@ -304,7 +304,7 @@ void main() {
             builder: (_, __, child) => MainShell(child: child),
             routes: [
               GoRoute(path: '/home', builder: (_, __) => const SizedBox()),
-              GoRoute(path: '/analytics', builder: (_, __) => const SizedBox()),
+              GoRoute(path: '/stats', builder: (_, __) => const SizedBox()),
               GoRoute(path: '/search', builder: (_, __) => const SizedBox()),
               GoRoute(path: '/warranty', builder: (_, __) => const SizedBox()),
             ],

@@ -582,7 +582,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                     Container(
                       padding: const EdgeInsets.all(spaceMd),
                       decoration: BoxDecoration(
-                        color: AppColors.neonCyan.withValues(alpha: isDark ? 0.14 : 0.10),
+                        color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Row(
@@ -635,7 +635,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
-                              color: AppColors.neonCyan.withValues(alpha: isDark ? 0.20 : 0.18),
+                              color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: const Icon(Icons.receipt_long_outlined, color: AppColors.primary, size: 22),

@@ -14,8 +14,9 @@ class AppColors {
   /// Floating bottom navigation capsule background (#1B1C22)
   static const Color capsuleNavBar = Color(0xFF1B1C22);
 
-  /// Primary accent (#0ECEB5) — highlights, active states, key CTAs
+  /// Primary accent — obsidian for neutral UI; cyan is reserved for scanAccent only
   static const Color neonCyan = Color(0xFF0ECEB5);
+  static const Color scanAccent = neonCyan;
   /// Tertiary accent (#0066FF) — links, secondary CTAs, data viz
   static const Color electricBlue = Color(0xFF0066FF);
 
@@ -57,8 +58,8 @@ class AppColors {
   static const Color primaryLight = softLightFill;
 
   // ── Accents ────────────────────────────────────────────────────────────────
-  static const Color accent = neonCyan;
-  static const Color onAccent = obsidianBlack;
+  static const Color accent = obsidianBlack;
+  static const Color onAccent = Colors.white;
 
   // ── Text Palette ───────────────────────────────────────────────────────────
   static const Color textPrimaryLight = obsidianBlack;
@@ -82,7 +83,7 @@ class AppColors {
   static const Color errorLight = Color(0xFFFDE6E6);
 
   // ── Warranty Badges ────────────────────────────────────────────────────────
-  static const Color warrantyGreenBg = Color(0x1F00D2B8);
+  static const Color warrantyGreenBg = softLightFill;
   static const Color warrantyGreenFg = obsidianBlack;
 
   static const Color warrantyAmberBg = Color(0xFFFFF0DC);

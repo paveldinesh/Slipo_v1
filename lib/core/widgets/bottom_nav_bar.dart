@@ -27,12 +27,12 @@ class MainShell extends StatelessWidget {
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  color: active ? AppColors.accent : Colors.transparent,
+                  color: active ? Colors.white : Colors.transparent,
                 ),
                 child: Icon(
                   icon,
                   size: 24,
-                  color: active ? AppColors.onAccent : AppColors.navBarInactiveIcon,
+                  color: active ? AppColors.obsidianBlack : AppColors.navBarInactiveIcon,
                 ),
               ),
             ),
@@ -66,7 +66,7 @@ class MainShell extends StatelessWidget {
               children: [
                 item(Icons.home_rounded, 'Home', '/home'),
                 const SizedBox(width: 24),
-                item(Icons.bar_chart_rounded, 'Stats', '/analytics'),
+                item(Icons.bar_chart_rounded, 'Stats', '/stats'),
                 const SizedBox(width: 24),
                 Tooltip(
                   message: 'Scan receipt',
@@ -79,7 +79,7 @@ class MainShell extends StatelessWidget {
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(
-                          color: AppColors.accent,
+                          color: AppColors.scanAccent,
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
@@ -89,7 +89,7 @@ class MainShell extends StatelessWidget {
                             ),
                           ],
                         ),
-                        child: const Icon(Icons.add_rounded, color: AppColors.onAccent, size: 24),
+                        child: const Icon(Icons.add_rounded, color: AppColors.obsidianBlack, size: 24),
                       ),
                     ),
                   ),

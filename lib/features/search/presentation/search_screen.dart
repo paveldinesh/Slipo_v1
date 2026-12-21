@@ -112,7 +112,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec),
                     prefixIcon: Icon(
                       Icons.search_rounded,
-                      color: isDark ? AppColors.neonCyan : AppColors.obsidianBlack,
+                      color: isDark ? Colors.white : AppColors.obsidianBlack,
                       size: 22,
                     ),
                     suffixIcon: _textCtrl.text.isNotEmpty
@@ -145,7 +145,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         decoration: BoxDecoration(
                           color: sel
-                              ? (isDark ? AppColors.neonCyan : AppColors.obsidianBlack)
+                              ? (isDark ? Colors.white : AppColors.obsidianBlack)
                               : (isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill),
                           borderRadius: BorderRadius.circular(20),
                         ),
@@ -168,7 +168,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: spaceLg),
               child: Text(
-                '${results.length} results',
+                results.length == 1 ? '1 result' : '${results.length} results',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec, fontWeight: FontWeight.w500))),
             const SizedBox(height: spaceSm),
 

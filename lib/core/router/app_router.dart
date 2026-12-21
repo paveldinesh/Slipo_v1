@@ -147,7 +147,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
-            path: '/analytics',
+            path: '/stats',
             pageBuilder: (context, state) => CustomTransitionPage(
               key: state.pageKey,
               child: const StatsScreen(),

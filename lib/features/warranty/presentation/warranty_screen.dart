@@ -239,13 +239,13 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> with SingleTick
                             count: activeCount,
                             subtitle: 'Items covered',
                             icon: Icons.shield_rounded,
-                            iconColor: AppColors.neonCyan,
-                            iconBg: AppColors.neonCyan.withValues(alpha: 0.15),
+                            iconColor: isDark ? Colors.white : AppColors.obsidianBlack,
+                            iconBg: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
                             cardBg: cardBg,
                             textPrimary: textPrimary,
                             textSec: textSec,
                             isDark: isDark,
-                            waveColor: AppColors.neonCyan.withValues(alpha: 0.05),
+                            waveColor: AppColors.obsidianBlack.withValues(alpha: 0.04),
                             wavePoints: activePoints,
                             animationValue: _waveAnimController.value,
                           ),
@@ -345,7 +345,12 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> with SingleTick
                     children: [
                       Icon(Icons.shield_outlined, size: 52, color: textSec.withValues(alpha: 0.3)),
                       const SizedBox(height: spaceMd),
-                      Text('No $filter warranties', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec)),
+                      Text(
+                        filter == 'All'
+                            ? 'No warranties yet'
+                            : 'No ${filter.toLowerCase()} warranties',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec),
+                      ),
                     ],
                   ),
                 ),
@@ -371,8 +376,8 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> with SingleTick
                         badgeFg = AppColors.error;
                         badgeLabel = 'EXPIRED';
                       } else {
-                        badgeBg = AppColors.neonCyan.withValues(alpha: 0.12);
-                        badgeFg = isDark ? AppColors.neonCyan : AppColors.obsidianBlack;
+                        badgeBg = isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill;
+                        badgeFg = isDark ? Colors.white : AppColors.obsidianBlack;
                         badgeLabel = '${diff}D LEFT';
                       }
 
@@ -551,20 +556,7 @@ class _StatCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardBg,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          if (isDark)
-            BoxShadow(
-              color: Colors.white.withValues(alpha: 0.03),
-              blurRadius: 20,
-              offset: const Offset(0, 4),
-            )
-          else
-            BoxShadow(
-              color: AppColors.obsidianBlack.withValues(alpha: 0.07),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-        ],
+        border: Border.all(color: isDark ? AppColors.outlineDark : AppColors.outlineLight),
       ),
       child: Stack(
         children: [

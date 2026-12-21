@@ -28,11 +28,13 @@ double _contrastRatio(Color a, Color b) {
 }
 
 void main() {
-  test('Theme tokens: accent is #0ECEB5 and onAccent is #121318', () {
-    expect(app_colors.AppColors.accent, const Color(0xFF0ECEB5));
-    expect(app_colors.AppColors.onAccent, const Color(0xFF121318));
-    expect(core_colors.AppColors.accent, const Color(0xFF0ECEB5));
-    expect(core_colors.AppColors.onAccent, const Color(0xFF121318));
+  test('Theme tokens: accent is obsidian and scanAccent is #0ECEB5', () {
+    expect(app_colors.AppColors.accent, app_colors.AppColors.obsidianBlack);
+    expect(app_colors.AppColors.onAccent, Colors.white);
+    expect(app_colors.AppColors.scanAccent, const Color(0xFF0ECEB5));
+    expect(core_colors.AppColors.accent, core_colors.AppColors.obsidianBlack);
+    expect(core_colors.AppColors.onAccent, Colors.white);
+    expect(core_colors.AppColors.scanAccent, const Color(0xFF0ECEB5));
   });
 
   test('Contrast: obsidian on cyan is at least 4.5:1', () {
@@ -70,7 +72,7 @@ void main() {
           builder: (context, state, child) => MainShell(child: child),
           routes: [
             GoRoute(path: '/home', builder: (_, __) => const SizedBox.shrink()),
-            GoRoute(path: '/analytics', builder: (_, __) => const SizedBox.shrink()),
+            GoRoute(path: '/stats', builder: (_, __) => const SizedBox.shrink()),
             GoRoute(path: '/search', builder: (_, __) => const SizedBox.shrink()),
             GoRoute(path: '/warranty', builder: (_, __) => const SizedBox.shrink()),
           ],
@@ -91,12 +93,12 @@ void main() {
 
     final initialCenters = icons.map((ic) => tester.getCenter(find.byIcon(ic))).toList();
 
-    // Home pill should be cyan
+    // Home pill should be white on dark capsule with obsidian icon
     final homePill = tester.widget<AnimatedContainer>(
       find.ancestor(of: find.byIcon(Icons.home_rounded), matching: find.byType(AnimatedContainer)),
     );
-    expect((homePill.decoration as BoxDecoration).color, core_colors.AppColors.accent);
-    expect(tester.widget<Icon>(find.byIcon(Icons.home_rounded)).color, core_colors.AppColors.onAccent);
+    expect((homePill.decoration as BoxDecoration).color, Colors.white);
+    expect(tester.widget<Icon>(find.byIcon(Icons.home_rounded)).color, core_colors.AppColors.obsidianBlack);
 
     // Tap Stats tab
     await tester.tap(find.byIcon(Icons.bar_chart_rounded));
@@ -107,11 +109,11 @@ void main() {
       expect(afterCenters[i], initialCenters[i], reason: 'Icon $i shifted position between tabs');
     }
 
-    // Stats pill should now be cyan
+    // Stats pill should now be white on dark capsule with obsidian icon
     final statsPill = tester.widget<AnimatedContainer>(
       find.ancestor(of: find.byIcon(Icons.bar_chart_rounded), matching: find.byType(AnimatedContainer)),
     );
-    expect((statsPill.decoration as BoxDecoration).color, core_colors.AppColors.accent);
-    expect(tester.widget<Icon>(find.byIcon(Icons.bar_chart_rounded)).color, core_colors.AppColors.onAccent);
+    expect((statsPill.decoration as BoxDecoration).color, Colors.white);
+    expect(tester.widget<Icon>(find.byIcon(Icons.bar_chart_rounded)).color, core_colors.AppColors.obsidianBlack);
   });
 }

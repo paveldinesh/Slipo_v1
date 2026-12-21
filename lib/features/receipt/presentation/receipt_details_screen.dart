@@ -413,7 +413,7 @@ class _ReceiptDetailsScreenState extends ConsumerState<ReceiptDetailsScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: 12),
                     decoration: BoxDecoration(
-                      color: AppColors.neonCyan.withValues(alpha: isDark ? 0.14 : 0.10),
+                      color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Row(
