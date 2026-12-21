@@ -448,9 +448,10 @@ void main() {
       await tester.pump();
 
       expect(find.text('₹0.00'), findsOneWidget);
-      expect(find.text('First receipt'), findsOneWidget);
       expect(find.byKey(const Key('stats-prev-month')), findsOneWidget);
       expect(find.byKey(const Key('stats-next-month')), findsOneWidget);
+      await tester.scrollUntilVisible(find.textContaining('First receipt'), 200, scrollable: find.byType(Scrollable).first);
+      expect(find.textContaining('First receipt'), findsOneWidget);
     });
 
     testWidgets('Camera guide frame keeps 16 px padding', (tester) async {
