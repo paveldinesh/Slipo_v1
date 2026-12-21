@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:receiptvault_flutter/core/theme/colors.dart' as core_colors;
 import 'package:receiptvault_flutter/core/widgets/bottom_nav_bar.dart';
 import 'package:receiptvault_flutter/theme/app_colors.dart' as app_colors;
 
@@ -32,9 +31,6 @@ void main() {
     expect(app_colors.AppColors.accent, app_colors.AppColors.obsidianBlack);
     expect(app_colors.AppColors.onAccent, Colors.white);
     expect(app_colors.AppColors.scanAccent, const Color(0xFF0ECEB5));
-    expect(core_colors.AppColors.accent, core_colors.AppColors.obsidianBlack);
-    expect(core_colors.AppColors.onAccent, Colors.white);
-    expect(core_colors.AppColors.scanAccent, const Color(0xFF0ECEB5));
   });
 
   test('Contrast: obsidian on cyan is at least 4.5:1', () {
@@ -98,7 +94,7 @@ void main() {
       find.ancestor(of: find.byIcon(Icons.home_rounded), matching: find.byType(AnimatedContainer)),
     );
     expect((homePill.decoration as BoxDecoration).color, Colors.white);
-    expect(tester.widget<Icon>(find.byIcon(Icons.home_rounded)).color, core_colors.AppColors.obsidianBlack);
+    expect(tester.widget<Icon>(find.byIcon(Icons.home_rounded)).color, app_colors.AppColors.obsidianBlack);
 
     // Tap Stats tab
     await tester.tap(find.byIcon(Icons.bar_chart_rounded));
@@ -114,6 +110,6 @@ void main() {
       find.ancestor(of: find.byIcon(Icons.bar_chart_rounded), matching: find.byType(AnimatedContainer)),
     );
     expect((statsPill.decoration as BoxDecoration).color, Colors.white);
-    expect(tester.widget<Icon>(find.byIcon(Icons.bar_chart_rounded)).color, core_colors.AppColors.obsidianBlack);
+    expect(tester.widget<Icon>(find.byIcon(Icons.bar_chart_rounded)).color, app_colors.AppColors.obsidianBlack);
   });
 }

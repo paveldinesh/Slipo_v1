@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import '../core/theme/colors.dart';
+import '../theme/app_colors.dart';
 import '../features/receipt/domain/receipt_model.dart';
 
 (Color, Color, IconData) categoryStyle(String c) => switch (c) {

@@ -7,7 +7,7 @@ import 'package:intl/intl.dart';
 import 'dashboard_controller.dart';
 import '../../receipt/data/receipt_repository.dart';
 import '../../receipt/domain/receipt_model.dart';
-import '../../../core/theme/colors.dart';
+import '../../../theme/app_colors.dart';
 import '../../../widgets/receipt_ui.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
