@@ -59,6 +59,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/hero_gradient.png
+    - assets/images/onboarding_illustration.png
     - assets/images/logo.png
     - assets/images/safe_scanner.png
     - assets/images/Home_12.png

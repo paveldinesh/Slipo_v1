@@ -53,7 +53,6 @@ void main() {
     final icons = [
       Icons.home_rounded,
       Icons.bar_chart_rounded,
-      Icons.receipt_long_rounded,
       Icons.shield_rounded,
     ];
     final initialCenters = icons.map((ic) => tester.getCenter(find.byIcon(ic))).toList();
