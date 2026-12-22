@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import '../../theme/app_colors.dart';
 
@@ -14,7 +13,7 @@ class MainShell extends StatelessWidget {
     final barBg = isDark ? AppColors.surfaceDark : Colors.white;
     final inactiveColor = isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
 
-    Widget item(String svgAsset, String label, String path) {
+    Widget item(IconData icon, String label, String path) {
       final active = loc.startsWith(path);
       final color = active ? AppColors.accent : inactiveColor;
       return Expanded(
@@ -25,12 +24,7 @@ class MainShell extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SvgPicture.asset(
-                  svgAsset,
-                  width: 24,
-                  height: 24,
-                  colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-                ),
+                Icon(icon, size: 24, color: color),
                 const SizedBox(height: 4),
                 Text(
                   label,
@@ -72,11 +66,11 @@ class MainShell extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    item('assets/icons/android/lucide/layout-dashboard.svg', 'Home', '/home'),
-                    item('assets/icons/android/lucide/chart-column.svg', 'Stats', '/stats'),
+                    item(Icons.home_rounded, 'Home', '/home'),
+                    item(Icons.bar_chart_rounded, 'Stats', '/stats'),
                     const SizedBox(width: 64),
-                    item('assets/icons/android/lucide/receipt-text.svg', 'Receipts', '/receipts'),
-                    item('assets/icons/android/lucide/certificate.svg', 'Warranty', '/warranty'),
+                    item(Icons.receipt_long_rounded, 'Receipts', '/receipts'),
+                    item(Icons.shield_rounded, 'Warranty', '/warranty'),
                   ],
                 ),
               ),
