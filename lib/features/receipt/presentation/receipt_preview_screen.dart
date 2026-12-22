@@ -121,7 +121,18 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
 
   bool get _canSave {
     if (_isSaving) return false;
-    return _storeCtrl.text.trim().isNotEmpty;
+    final hasStore = _storeCtrl.text.trim().isNotEmpty;
+    final hasTotal = _saveAsWarranty || (double.tryParse(_totalCtrl.text.trim()) ?? 0) > 0;
+    return hasStore && hasTotal && _hasConfirmedDate;
+  }
+
+  String? get _saveDisabledHint {
+    if (_storeCtrl.text.trim().isEmpty) return 'Enter a store name to save';
+    if (!_saveAsWarranty && (double.tryParse(_totalCtrl.text.trim()) ?? 0) <= 0) {
+      return 'Add total amount to save';
+    }
+    if (!_hasConfirmedDate) return 'Add date to save';
+    return null;
   }
 
   @override
@@ -418,29 +429,41 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(spaceLg, spaceSm, spaceLg, spaceMd),
-          child: SizedBox(
-            width: double.infinity,
-            height: 56,
-            child: FilledButton.icon(
-              key: const Key('save-receipt-button'),
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.accent,
-                foregroundColor: Colors.white,
-                shape: const StadiumBorder(),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!_canSave && _saveDisabledHint != null) ...[
+                Text(
+                  _saveDisabledHint!,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec),
+                ),
+                const SizedBox(height: 6),
+              ],
+              SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: FilledButton.icon(
+                  key: const Key('save-receipt-button'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.accent,
+                    foregroundColor: Colors.white,
+                    shape: const StadiumBorder(),
+                  ),
+                  onPressed: _canSave ? _saveReceipt : null,
+                  icon: _isSaving
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.check_rounded, size: 20),
+                  label: const Text('Save receipt', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
+                ),
               ),
-              onPressed: _canSave ? _saveReceipt : null,
-              icon: _isSaving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.check_rounded, size: 20),
-              label: const Text('Save receipt', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 16)),
-            ),
+            ],
           ),
         ),
       ),
@@ -657,91 +680,74 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                     const SizedBox(height: spaceMd),
                   ],
 
-                  // Store
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: spaceSm, vertical: 8),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: border),
-                    ),
-                    child: Row(
+                  // Store (flattened, label above field)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(Icons.storefront_outlined, color: textPrimary, size: 20),
+                        Text(
+                          _saveAsWarranty ? 'Product name' : 'Store',
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(color: textSec),
                         ),
-                        const SizedBox(width: spaceMd),
-                        Expanded(
-                          child: TextFormField(
-                            key: const Key('store-field'),
-                            controller: _storeCtrl,
-                            textInputAction: TextInputAction.next,
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                                  color: textPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                            decoration: InputDecoration(
-                              labelText: _saveAsWarranty ? 'Product name' : 'Store',
-                              hintText: _saveAsWarranty ? 'Product name' : 'Store name',
-                              border: InputBorder.none,
-                              isDense: true,
-                              contentPadding: EdgeInsets.zero,
-                            ),
+                        const SizedBox(height: 4),
+                        TextFormField(
+                          key: const Key('store-field'),
+                          controller: _storeCtrl,
+                          textInputAction: TextInputAction.next,
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                color: textPrimary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                          decoration: InputDecoration(
+                            hintText: _saveAsWarranty ? 'Product name' : 'Store name',
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           ),
                         ),
-                        Icon(Icons.chevron_right_rounded, color: textSec, size: 20),
                       ],
                     ),
                   ),
-                  const SizedBox(height: spaceSm),
+                  Divider(color: border, height: 1),
 
-                  // Date
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: spaceSm, vertical: 8),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: border),
-                    ),
-                    child: Row(
+                  // Date (flattened, label above field)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(Icons.calendar_today_outlined, color: textPrimary, size: 18),
+                        Text(
+                          _saveAsWarranty ? 'Purchase date' : 'Date *',
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(color: textSec),
                         ),
-                        const SizedBox(width: spaceMd),
-                        Expanded(
-                          child: TextFormField(
-                            key: const Key('date-field'),
-                            controller: _dateCtrl,
-                            readOnly: true,
-                            onTap: _pickDate,
-                            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                  color: textPrimary,
-                                  fontWeight: FontWeight.w600,
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: TextFormField(
+                                key: const Key('date-field'),
+                                controller: _dateCtrl,
+                                readOnly: true,
+                                onTap: _pickDate,
+                                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                      color: textPrimary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                decoration: InputDecoration(
+                                  hintText: _hasConfirmedDate ? null : 'Add date',
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                 ),
-                            decoration: InputDecoration(
-                              labelText: _saveAsWarranty ? 'Purchase date' : 'Date',
-                              hintText: _hasConfirmedDate ? null : 'Tap to confirm date',
-                              border: InputBorder.none,
-                              isDense: true,
-                              contentPadding: EdgeInsets.zero,
+                              ),
                             ),
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: _pickDate,
-                          icon: Icon(Icons.calendar_today_outlined, color: textPrimary, size: 18),
-                          visualDensity: VisualDensity.compact,
+                            IconButton(
+                              onPressed: _pickDate,
+                              icon: Icon(Icons.calendar_today_outlined, color: textPrimary, size: 18),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ],
                         ),
                       ],
                     ),

@@ -259,8 +259,8 @@ void main() {
           GoRoute(path: '/home', builder: (_, __) => const Scaffold(body: Text('Home'))),
           GoRoute(
             path: '/preview',
-            builder: (_, __) => const ReceiptPreviewScreen(
-              parsedBill: ParsedBill(total: 250.0, store: '', category: 'Food'),
+            builder: (_, __) => ReceiptPreviewScreen(
+              parsedBill: ParsedBill(total: 250.0, store: '', category: 'Food', date: DateTime(2026, 12, 16)),
             ),
           ),
         ],
