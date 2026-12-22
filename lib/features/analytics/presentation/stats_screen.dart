@@ -281,44 +281,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
           ),
           const SizedBox(height: 16),
 
-          // ── Summary Row above Chart ──────────────────────────────────────
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Total spent', style: t.bodySmall?.copyWith(color: textSec)),
-                    const SizedBox(height: 2),
-                    AmountText(
-                      overview.totalSpent,
-                      style: t.headlineMedium!.copyWith(fontWeight: FontWeight.bold, color: textPrimary),
-                    ),
-                    Text('This month', style: t.bodySmall?.copyWith(color: textSec)),
-                  ],
-                ),
-              ),
-              if (momDelta != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: (momDelta >= 0 ? Colors.green : AppColors.error).withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '${momDelta >= 0 ? '+' : ''}$momDelta% vs last month',
-                    style: t.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: momDelta >= 0 ? Colors.green.shade700 : AppColors.error,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // ── 6-Month Indigo Bar Chart Block ───────────────────────────────
+          // ── Total + 6-Month Indigo Bar Chart Card ────────────────────────
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -329,19 +292,61 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Total spent', style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
+                          const SizedBox(height: 2),
+                          AmountText(
+                            overview.totalSpent,
+                            style: t.headlineMedium!.copyWith(fontWeight: FontWeight.bold, color: Colors.white),
+                          ),
+                          Text('This month', style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.7))),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: 6),
-                    Text('Spent', style: t.labelMedium?.copyWith(color: Colors.white)),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                            ),
+                            const SizedBox(width: 6),
+                            Text('Spent', style: t.labelMedium?.copyWith(color: Colors.white)),
+                          ],
+                        ),
+                        if (momDelta != null) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${momDelta >= 0 ? '+' : ''}$momDelta% vs last month',
+                              style: t.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.accent,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 20),
                 SizedBox(
-                  height: 140,
+                  height: 132,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -376,24 +381,17 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
+                                Text(
+                                  DateFormat('MMM').format(sixMonths[i]),
+                                  style: t.labelSmall?.copyWith(
+                                    fontWeight: (sixMonths[i].year == _selectedMonth.year &&
+                                            sixMonths[i].month == _selectedMonth.month)
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
                                     color: (sixMonths[i].year == _selectedMonth.year &&
                                             sixMonths[i].month == _selectedMonth.month)
                                         ? Colors.white
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    DateFormat('MMM').format(sixMonths[i]),
-                                    style: t.labelSmall?.copyWith(
-                                      fontWeight: FontWeight.w600,
-                                      color: (sixMonths[i].year == _selectedMonth.year &&
-                                              sixMonths[i].month == _selectedMonth.month)
-                                          ? AppColors.accent
-                                          : Colors.white.withValues(alpha: 0.85),
-                                    ),
+                                        : Colors.white.withValues(alpha: 0.75),
                                   ),
                                 ),
                               ],
@@ -407,13 +405,13 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                   const SizedBox(height: 12),
                   Text(
                     'No receipts this month. Scan a bill to start.',
-                    style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+                    style: t.bodySmall?.copyWith(color: Colors.white),
                   ),
                 ],
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 12),
 
           // ── 3 Insight Cards ──────────────────────────────────────────────
           if (nextRealCat != null) ...[
@@ -597,22 +595,35 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(color: b.unlocked ? AppColors.accent : border),
                   ),
-                  child: Row(
+                  child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        b.unlocked ? Icons.check_circle_rounded : Icons.lock_outline_rounded,
-                        size: 16,
-                        color: b.unlocked ? AppColors.onAccent : textSec,
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            b.unlocked ? Icons.check_circle_rounded : Icons.lock_outline_rounded,
+                            size: 16,
+                            color: b.unlocked ? AppColors.onAccent : textSec,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            b.name,
+                            style: t.labelSmall?.copyWith(
+                              fontWeight: b.unlocked ? FontWeight.w600 : FontWeight.w500,
+                              color: b.unlocked ? AppColors.onAccent : textSec,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        b.hint != null ? '${b.name} (${b.hint})' : b.name,
-                        style: t.labelSmall?.copyWith(
-                          fontWeight: b.unlocked ? FontWeight.w600 : FontWeight.w500,
-                          color: b.unlocked ? AppColors.onAccent : textSec,
+                      if (!b.unlocked && b.hint != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          b.hint!,
+                          style: t.labelSmall?.copyWith(color: textSec.withValues(alpha: 0.75)),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:receiptvault_flutter/core/widgets/bottom_nav_bar.dart';
@@ -50,20 +51,16 @@ void main() {
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
 
-    final icons = [
-      Icons.home_rounded,
-      Icons.bar_chart_rounded,
-      Icons.receipt_long_rounded,
-      Icons.shield_rounded,
-    ];
-    final initialCenters = icons.map((ic) => tester.getCenter(find.byIcon(ic))).toList();
+    final svgs = find.byType(SvgPicture);
+    expect(svgs, findsNWidgets(4));
+    final initialCenters = List.generate(4, (i) => tester.getCenter(svgs.at(i)));
 
     // Tap Stats tab
-    await tester.tap(find.byIcon(Icons.bar_chart_rounded));
+    await tester.tap(svgs.at(1));
     await tester.pumpAndSettle();
 
-    final afterCenters = icons.map((ic) => tester.getCenter(find.byIcon(ic))).toList();
-    for (int i = 0; i < icons.length; i++) {
+    final afterCenters = List.generate(4, (i) => tester.getCenter(svgs.at(i)));
+    for (int i = 0; i < 4; i++) {
       expect(afterCenters[i], initialCenters[i], reason: 'Icon $i shifted position between tabs');
     }
   });

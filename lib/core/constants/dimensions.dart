@@ -24,8 +24,8 @@ class AppDimensions {
   static const double cardGap = s12;
   static const double cardPadding = s16;
   static const double screenPadding = s16;
-  static const double bottomNavHeight = 64.0;
-  static const double bottomNavClearance = bottomNavHeight + 36.0;
+  static const double bottomNavHeight = 72.0;
+  static const double bottomNavClearance = bottomNavHeight + 16.0;
 
   // Border Radii
   static const double r6 = 6.0;

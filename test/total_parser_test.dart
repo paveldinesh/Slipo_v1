@@ -313,10 +313,10 @@ void main() {
       );
 
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
-      expect(find.text('Home'), findsNothing);
-      expect(find.text('Stats'), findsNothing);
-      expect(find.text('Search'), findsNothing);
-      expect(find.text('Warranty'), findsNothing);
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Stats'), findsOneWidget);
+      expect(find.text('Receipts'), findsOneWidget);
+      expect(find.text('Warranty'), findsOneWidget);
     });
 
     testWidgets('Reading timeout shows Retake and Enter manually', (tester) async {

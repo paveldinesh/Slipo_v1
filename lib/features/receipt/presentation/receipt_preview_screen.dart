@@ -72,10 +72,14 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
         _selectedDate = bill!.date!;
         _hasConfirmedDate = true;
         _dateCtrl = TextEditingController(text: DateFormat('dd/MM/yyyy').format(_selectedDate));
-      } else {
+      } else if (widget.isManualEntry) {
         _selectedDate = DateTime.now();
         _hasConfirmedDate = true;
         _dateCtrl = TextEditingController(text: DateFormat('dd/MM/yyyy').format(_selectedDate));
+      } else {
+        _selectedDate = DateTime.now();
+        _hasConfirmedDate = false;
+        _dateCtrl = TextEditingController();
       }
     }
 
@@ -416,22 +420,22 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
           padding: const EdgeInsets.fromLTRB(spaceLg, spaceSm, spaceLg, spaceMd),
           child: SizedBox(
             width: double.infinity,
-            height: 54,
+            height: 56,
             child: FilledButton.icon(
               key: const Key('save-receipt-button'),
               style: FilledButton.styleFrom(
-                backgroundColor: isDark ? AppColors.accent : AppColors.primary,
-                foregroundColor: isDark ? AppColors.onAccent : Colors.white,
+                backgroundColor: AppColors.accent,
+                foregroundColor: Colors.white,
                 shape: const StadiumBorder(),
               ),
               onPressed: _canSave ? _saveReceipt : null,
               icon: _isSaving
-                  ? SizedBox(
+                  ? const SizedBox(
                       width: 18,
                       height: 18,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: isDark ? AppColors.onAccent : Colors.white,
+                        color: Colors.white,
                       ),
                     )
                   : const Icon(Icons.check_rounded, size: 20),
@@ -631,14 +635,21 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                               ],
                             ),
                           ),
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
+                          Tooltip(
+                            message: 'Scan again',
+                            child: InkWell(
                               borderRadius: BorderRadius.circular(12),
+                              onTap: () => context.push('/scan'),
+                              child: Container(
+                                width: 44,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(Icons.document_scanner_outlined, color: AppColors.accent, size: 22),
+                              ),
                             ),
-                            child: const Icon(Icons.receipt_long_outlined, color: AppColors.primary, size: 22),
                           ),
                         ],
                       ),
@@ -823,16 +834,33 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                   ],
                   const SizedBox(height: spaceSm),
 
-                  // Category
+                  // Items (between Total and Category)
+                  Divider(color: border, height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Items', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: textSec, fontWeight: FontWeight.w600)),
+                      TextButton.icon(
+                        onPressed: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Item editing coming soon')),
+                          );
+                        },
+                        icon: const Icon(Icons.add_rounded, size: 16),
+                        label: const Text('Add item'),
+                      ),
+                    ],
+                  ),
+                  Text('No items found', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec)),
+                  Divider(color: border, height: 24),
+
+                  // Category (plain text field style with chevron)
                   InkWell(
+                    key: const Key('category-chip'),
                     borderRadius: BorderRadius.circular(14),
                     onTap: _pickCategory,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: spaceSm, vertical: 10),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: border),
-                      ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Row(
                         children: [
                           Container(
@@ -842,7 +870,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                               color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Icon(Icons.local_offer_outlined, color: textPrimary, size: 18),
+                            child: Icon(_categoryIcon(_category), color: textPrimary, size: 18),
                           ),
                           const SizedBox(width: spaceMd),
                           Expanded(
@@ -850,17 +878,13 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text('Category', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec)),
-                                const SizedBox(height: 4),
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(minHeight: 34),
-                                  child: ActionChip(
-                                    key: const Key('category-chip'),
-                                    shape: const StadiumBorder(),
-                                    visualDensity: VisualDensity.compact,
-                                    avatar: Icon(_categoryIcon(_category), size: 15, color: AppColors.primary),
-                                    label: Text(_category, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                    onPressed: _pickCategory,
-                                  ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  _category,
+                                  style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                        color: textPrimary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
                                 ),
                               ],
                             ),

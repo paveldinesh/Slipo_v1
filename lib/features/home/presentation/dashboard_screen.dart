@@ -325,6 +325,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         _QuickTile(
                           svgAsset: 'assets/icons/android/lucide/chart-column.svg',
                           label: 'Stats',
+                          count: '${s.recentReceipts.where((r) => r.totalAmount > 0).map((r) => '${r.purchaseDate.year}-${r.purchaseDate.month}').toSet().length}',
                           onTap: () => context.go('/stats'),
                         ),
                       ],
@@ -430,6 +431,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             const SizedBox(height: 16),
                             if (s.recentReceipts.isEmpty)
                               FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: AppColors.accent,
+                                  foregroundColor: Colors.white,
+                                ),
                                 onPressed: () => context.push('/scan'),
                                 child: const Text('Scan a receipt'),
                               ),
@@ -469,7 +474,7 @@ class _HeroPill extends StatelessWidget {
       child: SizedBox(
         height: 48,
         child: Material(
-          color: Colors.white.withValues(alpha: 0.22),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(999),
           child: InkWell(
             borderRadius: BorderRadius.circular(999),
@@ -477,11 +482,11 @@ class _HeroPill extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 18, color: Colors.white),
+                Icon(icon, size: 18, color: AppColors.accent),
                 const SizedBox(width: 8),
                 Text(
                   label,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.white),
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.accent),
                 ),
               ],
             ),
