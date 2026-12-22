@@ -579,56 +579,6 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
             ),
             const SizedBox(height: spaceMd),
           ],
-
-          // ── Badges ───────────────────────────────────────────────────────
-          Text('Badges', style: t.titleMedium?.copyWith(color: textPrimary, fontWeight: FontWeight.bold)),
-          const SizedBox(height: spaceSm),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final b in game.badges)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: b.unlocked ? AppColors.accent : surface,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: b.unlocked ? AppColors.accent : border),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            b.unlocked ? Icons.check_circle_rounded : Icons.lock_outline_rounded,
-                            size: 16,
-                            color: b.unlocked ? AppColors.onAccent : textSec,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            b.name,
-                            style: t.labelSmall?.copyWith(
-                              fontWeight: b.unlocked ? FontWeight.w600 : FontWeight.w500,
-                              color: b.unlocked ? AppColors.onAccent : textSec,
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (!b.unlocked && b.hint != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          b.hint!,
-                          style: t.labelSmall?.copyWith(color: textSec.withValues(alpha: 0.75)),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-            ],
-          ),
         ],
       ),
     );

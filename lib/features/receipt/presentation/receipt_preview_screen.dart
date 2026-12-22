@@ -475,7 +475,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
             // ── Photo Preview (Dark Rounded Container) ───────────────────
             if (widget.imagePath != null && widget.imagePath!.isNotEmpty) ...[
               Container(
-                height: 170,
+                height: 320,
                 width: double.infinity,
                 decoration: BoxDecoration(
                   color: AppColors.heroDark,

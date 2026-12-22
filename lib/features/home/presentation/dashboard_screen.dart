@@ -125,7 +125,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     SafeArea(
                       bottom: false,
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -161,6 +161,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                     ],
                                   ),
                                 ),
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(24),
+                                  onTap: () => context.go('/receipts'),
+                                  child: Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.22),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(Icons.search_rounded, color: Colors.white, size: 22),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
                                 InkWell(
                                   borderRadius: BorderRadius.circular(24),
                                   onTap: () => context.go('/warranty'),
@@ -415,29 +429,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 24),
                         child: Center(
                           child: Column(children: [
-                            const Icon(Icons.receipt_long_rounded, size: 40),
-                            const SizedBox(height: 12),
-                            Text(
-                              s.recentReceipts.isEmpty ? 'Your vault is empty' : 'No matching receipts',
-                              style: t.titleMedium,
-                            ),
-                            const SizedBox(height: 4),
                             Text(
                               s.recentReceipts.isEmpty
-                                  ? 'Scan a receipt to get started'
-                                  : 'Try clearing a filter chip',
-                              style: t.bodyMedium,
+                                  ? 'No receipts yet.'
+                                  : 'No matching receipts.',
+                              style: t.bodySmall,
                             ),
-                            const SizedBox(height: 16),
-                            if (s.recentReceipts.isEmpty)
-                              FilledButton(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: AppColors.accent,
-                                  foregroundColor: Colors.white,
-                                ),
+                            if (s.recentReceipts.isEmpty) ...[
+                              const SizedBox(height: 4),
+                              TextButton(
+                                style: TextButton.styleFrom(foregroundColor: AppColors.accent),
                                 onPressed: () => context.push('/scan'),
                                 child: const Text('Scan a receipt'),
                               ),
+                            ],
                           ]),
                         ),
                       );
@@ -481,12 +486,16 @@ class _HeroPill extends StatelessWidget {
             onTap: onTap,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(icon, size: 18, color: AppColors.accent),
                 const SizedBox(width: 8),
                 Text(
                   label,
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(color: AppColors.accent),
+                  maxLines: 1,
+                  softWrap: false,
                 ),
               ],
             ),
