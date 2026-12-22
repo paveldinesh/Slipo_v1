@@ -331,36 +331,6 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> with WidgetsBinding
                     : const ColoredBox(color: Colors.black),
               ),
 
-              // ── Centred Rounded Bill Guide Frame + Corner Marks ────────
-              Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.black54,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Text(
-                        'Fit the whole bill in the frame',
-                        style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                    const SizedBox(height: spaceMd),
-                    Container(
-                      key: const Key('camera-guide-frame'),
-                      width: MediaQuery.of(context).size.width * 0.88,
-                      height: 400,
-                      padding: const EdgeInsets.all(16),
-                      child: CustomPaint(
-                        painter: _GuideFramePainter(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
               // ── Live Hint Pill Above Bottom Bar ────────────────────────
               if (_liveHint != null)
                 Positioned(
@@ -496,40 +466,5 @@ class _ScanCameraScreenState extends State<ScanCameraScreen> with WidgetsBinding
       ),
     );
   }
-}
-
-class _GuideFramePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(20));
-    final borderPaint = Paint()
-      ..color = Colors.white54
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5;
-    canvas.drawRRect(rrect, borderPaint);
-
-    final cornerPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.5
-      ..strokeCap = StrokeCap.round;
-    const len = 24.0;
-    // Top-left
-    canvas.drawLine(const Offset(0, len), Offset.zero, cornerPaint);
-    canvas.drawLine(Offset.zero, const Offset(len, 0), cornerPaint);
-    // Top-right
-    canvas.drawLine(Offset(size.width - len, 0), Offset(size.width, 0), cornerPaint);
-    canvas.drawLine(Offset(size.width, 0), Offset(size.width, len), cornerPaint);
-    // Bottom-left
-    canvas.drawLine(Offset(0, size.height - len), Offset(0, size.height), cornerPaint);
-    canvas.drawLine(Offset(0, size.height), Offset(len, size.height), cornerPaint);
-    // Bottom-right
-    canvas.drawLine(Offset(size.width - len, size.height), Offset(size.width, size.height), cornerPaint);
-    canvas.drawLine(Offset(size.width, size.height - len), Offset(size.width, size.height), cornerPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 

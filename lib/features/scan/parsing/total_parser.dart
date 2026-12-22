@@ -17,6 +17,20 @@ class OcrBoxLine {
   double get height => (bottom - top).abs();
 }
 
+class ParsedLineItem {
+  final String name;
+  final double? quantity;
+  final double? rate;
+  final double amount;
+
+  const ParsedLineItem({
+    required this.name,
+    this.quantity,
+    this.rate,
+    required this.amount,
+  });
+}
+
 class ParsedBill {
   final double? total;
   final double? tax;
@@ -27,6 +41,7 @@ class ParsedBill {
   final bool checkTotal;
   final bool hasWarrantySignal;
   final int? warrantyMonths;
+  final List<ParsedLineItem> items;
 
   const ParsedBill({
     this.total,
@@ -38,6 +53,7 @@ class ParsedBill {
     this.checkTotal = false,
     this.hasWarrantySignal = false,
     this.warrantyMonths,
+    this.items = const [],
   });
 }
 
@@ -373,6 +389,7 @@ class TotalParser {
     final roundOff = parseRoundOff(passARows);
     final warrantySignal = total == null && hasWarrantySignal(passARows);
     final warrantyMonths = warrantySignal ? extractWarrantyMonths(passARows) : null;
+    final items = parseLineItems(passARows);
 
     return ParsedBill(
       total: total,
@@ -384,7 +401,55 @@ class TotalParser {
       checkTotal: checkTotal,
       hasWarrantySignal: warrantySignal,
       warrantyMonths: warrantyMonths,
+      items: items,
     );
+  }
+
+  /// Extracts printed line items (name, optional qty, optional rate, printed amount).
+  /// Never computes values from items.
+  static List<ParsedLineItem> parseLineItems(List<String> rows) {
+    final skipRe = RegExp(
+      r'\b(total|sub\s*total|subtotal|net\s*amount|grand\s*total|payable|balance|round\s*off|tax|cgst|sgst|igst|vat|gst|discount|cash|change|card|upi|invoice|bill\s*no|date|time|tel|phone|gstin|thank\s*you)\b',
+      caseSensitive: false,
+    );
+    // Pattern: NAME  QTY  RATE  AMOUNT
+    final qtyRateAmountRe = RegExp(
+      r'^(.+?)\s+(\d+(?:\.\d+)?)\s+(\d+(?:\.\d{1,2})?)\s+(\d+(?:,\d{3})*\.\d{2})\s*$',
+    );
+    // Pattern: NAME  AMOUNT
+    final nameAmountRe = RegExp(
+      r'^(.+?)\s+(\d+(?:,\d{3})*\.\d{2})\s*$',
+    );
+
+    final out = <ParsedLineItem>[];
+    for (final raw in rows) {
+      final line = raw.trim();
+      if (line.length < 4 || skipRe.hasMatch(line)) continue;
+
+      final m3 = qtyRateAmountRe.firstMatch(line);
+      if (m3 != null) {
+        final name = m3.group(1)!.trim();
+        if (name.length < 2 || RegExp(r'^\d+$').hasMatch(name)) continue;
+        final qty = double.tryParse(m3.group(2)!);
+        final rate = double.tryParse(m3.group(3)!);
+        final amount = double.tryParse(m3.group(4)!.replaceAll(',', ''));
+        if (amount != null && amount > 0) {
+          out.add(ParsedLineItem(name: name, quantity: qty, rate: rate, amount: amount));
+        }
+        continue;
+      }
+
+      final m1 = nameAmountRe.firstMatch(line);
+      if (m1 != null) {
+        final name = m1.group(1)!.trim();
+        if (name.length < 2 || RegExp(r'^\d+$').hasMatch(name)) continue;
+        final amount = double.tryParse(m1.group(2)!.replaceAll(',', ''));
+        if (amount != null && amount > 0) {
+          out.add(ParsedLineItem(name: name, amount: amount));
+        }
+      }
+    }
+    return out;
   }
 
   static ParsedBill parseRows(List<String> rows, {DateTime? now}) =>

@@ -453,14 +453,13 @@ void main() {
       expect(find.text('Badges'), findsNothing);
     });
 
-    testWidgets('Camera guide frame keeps 16 px padding', (tester) async {
+    testWidgets('Camera guide frame is removed', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: ScanCameraScreen(disableLiveCamera: true),
         ),
       );
-      final container = tester.widget<Container>(find.byKey(const Key('camera-guide-frame')));
-      expect(container.padding, equals(const EdgeInsets.all(16)));
+      expect(find.byKey(const Key('camera-guide-frame')), findsNothing);
     });
 
     testWidgets('Auto-capture fires after steady frame stream', (tester) async {

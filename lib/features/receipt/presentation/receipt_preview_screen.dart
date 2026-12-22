@@ -857,7 +857,39 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                       ),
                     ],
                   ),
-                  Text('No items found', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec)),
+                  if ((bill?.items ?? const []).isEmpty)
+                    Text('No items found', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec))
+                  else
+                    Column(
+                      children: [
+                        for (final item in bill!.items)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(item.name, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textPrimary, fontWeight: FontWeight.w500)),
+                                      if (item.quantity != null && item.rate != null)
+                                        Text(
+                                          '${item.quantity!.toStringAsFixed(item.quantity! % 1 == 0 ? 0 : 1)} × ₹${item.rate!.toStringAsFixed(2)}',
+                                          style: Theme.of(context).textTheme.labelSmall?.copyWith(color: textSec),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  '₹${item.amount.toStringAsFixed(2)}',
+                                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textPrimary, fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   Divider(color: border, height: 24),
 
                   // Category (plain text field style with chevron)
