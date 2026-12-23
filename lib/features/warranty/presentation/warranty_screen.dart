@@ -239,7 +239,7 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> with SingleTick
                             count: activeCount,
                             subtitle: 'Items covered',
                             icon: Icons.shield_rounded,
-                            iconColor: isDark ? Colors.white : AppColors.obsidianBlack,
+                            iconColor: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
                             iconBg: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
                             cardBg: cardBg,
                             textPrimary: textPrimary,

@@ -111,51 +111,87 @@ class _ScanReadingScreenState extends State<ScanReadingScreen>
           child: Column(
             children: [
               const Spacer(),
-              // ── Photo at centre with moving scan line ──────────────────
-              SizedBox(
-                width: 220,
-                height: 280,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Image.file(
-                        File(widget.imagePath),
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: isDark ? AppColors.surfaceDark : AppColors.surfaceVariantLight,
-                          child: const Icon(Icons.receipt_long_outlined, size: 56),
+              // ── Photo at centre in fixed 4:3 frame with scan line ───────
+              AspectRatio(
+                aspectRatio: 4 / 3,
+                child: Container(
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: AppColors.heroDark,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Image.file(
+                          File(widget.imagePath),
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, __, ___) => const Center(
+                            child: Icon(Icons.receipt_long_outlined, size: 56, color: Colors.white54),
+                          ),
                         ),
-                      ),
-                      if (!_timedOutOrFailed)
-                        AnimatedBuilder(
-                          animation: _scanAnim,
-                          builder: (_, __) {
-                            return Align(
-                              alignment: Alignment(0, _scanAnim.value * 2 - 1),
-                              child: Container(
-                                height: 3,
-                                width: double.infinity,
-                                color: AppColors.primary,
-                              ),
-                            );
-                          },
-                        ),
-                    ],
+                        if (!_timedOutOrFailed)
+                          AnimatedBuilder(
+                            animation: _scanAnim,
+                            builder: (_, __) {
+                              return Align(
+                                alignment: Alignment(0, _scanAnim.value * 2 - 1),
+                                child: Container(
+                                  height: 3,
+                                  width: double.infinity,
+                                  color: AppColors.accent,
+                                ),
+                              );
+                            },
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: spaceLg),
-              if (!_timedOutOrFailed)
-                Text(
-                  _steps[_stepIndex],
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        color: textPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                )
-              else ...[
+              if (!_timedOutOrFailed) ...[
+                for (int i = 0; i < 3; i++) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        if (i < _stepIndex)
+                          const Icon(Icons.check_circle_rounded, size: 20, color: AppColors.accent)
+                        else if (i == _stepIndex)
+                          const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.accent),
+                          )
+                        else
+                          Icon(Icons.radio_button_unchecked_rounded, size: 20, color: Colors.grey.shade400),
+                        const SizedBox(width: 12),
+                        Text(
+                          const ['Reading text', 'Finding total', 'Reading items'][i],
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: i == _stepIndex
+                                    ? AppColors.accent
+                                    : (i < _stepIndex ? textPrimary : Colors.grey),
+                                fontWeight: i == _stepIndex ? FontWeight.w600 : FontWeight.w500,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const Spacer(),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: OutlinedButton(
+                    onPressed: () => context.pop(),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+              ] else ...[
                 Text(
                   "Couldn't read the bill",
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -169,8 +205,9 @@ class _ScanReadingScreenState extends State<ScanReadingScreen>
                   height: 48,
                   child: FilledButton(
                     key: const Key('reading-retake'),
+                    style: FilledButton.styleFrom(backgroundColor: AppColors.accent, foregroundColor: Colors.white),
                     onPressed: () => context.pop(),
-                    child: const Text('Retake'),
+                    child: const Text('Try again'),
                   ),
                 ),
                 const SizedBox(height: spaceSm),

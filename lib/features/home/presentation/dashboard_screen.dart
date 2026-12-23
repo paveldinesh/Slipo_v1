@@ -421,36 +421,26 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           ),
                       ]),
                     ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 12),
                   Builder(builder: (context) {
                     final filtered = _applyFilters(s.recentReceipts);
                     if (filtered.isEmpty) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 24),
-                        child: Center(
-                          child: Column(children: [
-                            Text(
-                              s.recentReceipts.isEmpty
-                                  ? 'No receipts yet.'
-                                  : 'No matching receipts.',
-                              style: t.bodySmall,
-                            ),
-                            if (s.recentReceipts.isEmpty) ...[
-                              const SizedBox(height: 4),
-                              TextButton(
-                                style: TextButton.styleFrom(foregroundColor: AppColors.accent),
-                                onPressed: () => context.push('/scan'),
-                                child: const Text('Scan a receipt'),
-                              ),
-                            ],
-                          ]),
-                        ),
+                      return EmptyVaultState(
+                        icon: Icons.receipt_long_outlined,
+                        title: s.recentReceipts.isEmpty ? 'No receipts yet' : 'No matching receipts',
+                        subtitle: s.recentReceipts.isEmpty
+                            ? 'Scan your first bill to see it here'
+                            : 'Try clearing a filter chip',
+                        actionLabel: s.recentReceipts.isEmpty ? 'Scan a receipt' : null,
+                        onAction: s.recentReceipts.isEmpty ? () => context.push('/scan') : null,
                       );
                     }
-                    return ListView.builder(
+                    return ListView.separated(
+                      padding: EdgeInsets.zero,
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       itemCount: filtered.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 12),
                       itemBuilder: (_, idx) => _Row(
                         filtered[idx],
                         onRemove: () => _confirmRemove(filtered[idx]),
@@ -540,9 +530,9 @@ class _QuickTile extends StatelessWidget {
                 children: [
                   SvgPicture.asset(
                     svgAsset,
-                    width: 22,
-                    height: 22,
-                    colorFilter: const ColorFilter.mode(AppColors.obsidianBlack, BlendMode.srcIn),
+                    width: 20,
+                    height: 20,
+                    colorFilter: const ColorFilter.mode(Color(0xFF6B6F7B), BlendMode.srcIn),
                   ),
                   const SizedBox(height: 6),
                   Text(

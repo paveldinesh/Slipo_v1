@@ -744,7 +744,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                             ),
                             IconButton(
                               onPressed: _pickDate,
-                              icon: Icon(Icons.calendar_today_outlined, color: textPrimary, size: 18),
+                              icon: Icon(Icons.calendar_today_outlined, color: textSec, size: 18),
                               visualDensity: VisualDensity.compact,
                             ),
                           ],
@@ -831,7 +831,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                           ),
                           IconButton(
                             onPressed: _pickExpiryDate,
-                            icon: Icon(Icons.calendar_today_outlined, color: textPrimary, size: 18),
+                            icon: Icon(Icons.calendar_today_outlined, color: textSec, size: 18),
                             visualDensity: VisualDensity.compact,
                           ),
                         ],
@@ -908,7 +908,7 @@ class _ReceiptPreviewScreenState extends ConsumerState<ReceiptPreviewScreen> {
                               color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Icon(_categoryIcon(_category), color: textPrimary, size: 18),
+                            child: Icon(_categoryIcon(_category), color: textSec, size: 18),
                           ),
                           const SizedBox(width: spaceMd),
                           Expanded(

@@ -184,7 +184,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                     hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec),
                     prefixIcon: Icon(
                       Icons.search_rounded,
-                      color: isDark ? Colors.white : AppColors.obsidianBlack,
+                      color: textSec,
                       size: 22,
                     ),
                     suffixIcon: _textCtrl.text.isNotEmpty

@@ -541,7 +541,7 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                           color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(_categoryIcon(cat.category), size: 20, color: textPrimary),
+                        child: Icon(_categoryIcon(cat.category), size: 20, color: textSec),
                       ),
                       const SizedBox(width: spaceMd),
                       Expanded(

@@ -62,3 +62,51 @@ class ReceiptThumb extends StatelessWidget {
   }
 }
 
+
+class EmptyVaultState extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  const EmptyVaultState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 32),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 40, color: const Color(0xFF6B6F7B)),
+            const SizedBox(height: 12),
+            Text(title, style: t.titleMedium?.copyWith(color: AppColors.textPrimaryLight)),
+            const SizedBox(height: 4),
+            Text(subtitle, style: t.bodySmall?.copyWith(color: AppColors.textSecondaryLight)),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 8),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.accent,
+                  minimumSize: const Size(44, 44),
+                ),
+                onPressed: onAction,
+                child: Text(actionLabel!),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
