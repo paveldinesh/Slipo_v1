@@ -334,7 +334,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       expect(find.text("Couldn't read the bill"), findsOneWidget);
-      expect(find.text('Retake'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
       expect(find.text('Enter manually'), findsOneWidget);
     });
 

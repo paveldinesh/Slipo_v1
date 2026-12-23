@@ -112,8 +112,10 @@ class _ScanReadingScreenState extends State<ScanReadingScreen>
             children: [
               const Spacer(),
               // ── Photo at centre in fixed 4:3 frame with scan line ───────
-              AspectRatio(
-                aspectRatio: 4 / 3,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 320),
+                child: AspectRatio(
+                  aspectRatio: 4 / 3,
                 child: Container(
                   width: double.infinity,
                   decoration: BoxDecoration(
@@ -149,6 +151,7 @@ class _ScanReadingScreenState extends State<ScanReadingScreen>
                       ],
                     ),
                   ),
+                ),
                 ),
               ),
               const SizedBox(height: spaceLg),
