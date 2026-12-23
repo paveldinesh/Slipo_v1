@@ -12,11 +12,10 @@ class MainShell extends StatelessWidget {
     final loc = GoRouterState.of(context).uri.path;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final barBg = isDark ? AppColors.surfaceDark : Colors.white;
-    final inactiveColor = isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
 
     Widget item(String svgAsset, String label, String path) {
       final active = loc.startsWith(path);
-      final color = active ? AppColors.accent : inactiveColor;
+      final color = active ? AppColors.teal : AppColors.muted;
       return Expanded(
         child: InkWell(
           onTap: () => context.go(path),
@@ -55,7 +54,7 @@ class MainShell extends StatelessWidget {
       bottomNavigationBar: SafeArea(
         top: false,
         child: SizedBox(
-          height: 84,
+          height: 88,
           child: Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.bottomCenter,
@@ -74,7 +73,7 @@ class MainShell extends StatelessWidget {
                   children: [
                     item('assets/Icons Lucide/Home.svg', 'Home', '/home'),
                     item('assets/Icons Lucide/Stats.svg', 'Stats', '/stats'),
-                    const SizedBox(width: 64),
+                    const SizedBox(width: 68),
                     item('assets/Icons Lucide/Receipt.svg', 'Receipts', '/receipts'),
                     item('assets/Icons Lucide/Warrenty.svg', 'Warranty', '/warranty'),
                   ],
@@ -85,17 +84,17 @@ class MainShell extends StatelessWidget {
                 child: Tooltip(
                   message: 'Scan receipt',
                   child: Material(
-                    color: AppColors.accent,
+                    color: AppColors.limeAccent,
                     shape: const CircleBorder(),
                     elevation: 6,
-                    shadowColor: AppColors.accent.withValues(alpha: 0.35),
+                    shadowColor: Colors.black.withValues(alpha: 0.18),
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: () => context.push('/scan'),
                       child: const SizedBox(
-                        width: 56,
-                        height: 56,
-                        child: Icon(Icons.add_rounded, color: Colors.white, size: 28),
+                        width: 60,
+                        height: 60,
+                        child: Icon(Icons.add_rounded, color: AppColors.ink, size: 28),
                       ),
                     ),
                   ),

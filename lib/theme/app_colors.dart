@@ -58,6 +58,12 @@ class AppColors {
   static const Color primaryMid = capsuleNavBar;
   static const Color primaryLight = softLightFill;
 
+  // ── Restyled Receipts / Warranty / Nav tokens ─────────────────────────────
+  static const Color limeAccent = Color(0xFFC8F23A);
+  static const Color ink = Color(0xFF111216);
+  static const Color muted = Color(0xFF6B6F7B);
+  static const Color teal = Color(0xFF2EE6C5);
+
   // ── Accents ────────────────────────────────────────────────────────────────
   static const Color accent = brandIndigo;
   static const Color onAccent = Colors.white;
