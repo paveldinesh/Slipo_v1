@@ -408,8 +408,8 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> {
                                 height: 56,
                                 child: FilledButton(
                                   style: FilledButton.styleFrom(
-                                    backgroundColor: AppColors.limeAccent,
-                                    foregroundColor: AppColors.ink,
+                                    backgroundColor: AppColors.accent,
+                                    foregroundColor: Colors.white,
                                     shape: const StadiumBorder(),
                                   ),
                                   onPressed: () => context.push('/preview', extra: {'isManualEntry': true}),

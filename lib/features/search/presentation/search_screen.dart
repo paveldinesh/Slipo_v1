@@ -558,8 +558,8 @@ class _LimeEmptyState extends StatelessWidget {
             height: 56,
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.limeAccent,
-                foregroundColor: AppColors.ink,
+                backgroundColor: AppColors.accent,
+                foregroundColor: Colors.white,
                 shape: const StadiumBorder(),
               ),
               onPressed: onPressed,

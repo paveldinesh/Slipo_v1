@@ -15,7 +15,7 @@ class MainShell extends StatelessWidget {
 
     Widget item(String svgAsset, String label, String path) {
       final active = loc.startsWith(path);
-      final color = active ? AppColors.teal : AppColors.muted;
+      final color = active ? AppColors.accent : AppColors.muted;
       return Expanded(
         child: InkWell(
           onTap: () => context.go(path),
@@ -84,17 +84,17 @@ class MainShell extends StatelessWidget {
                 child: Tooltip(
                   message: 'Scan receipt',
                   child: Material(
-                    color: AppColors.limeAccent,
+                    color: AppColors.accent,
                     shape: const CircleBorder(),
                     elevation: 6,
-                    shadowColor: Colors.black.withValues(alpha: 0.18),
+                    shadowColor: AppColors.accent.withValues(alpha: 0.35),
                     child: InkWell(
                       customBorder: const CircleBorder(),
                       onTap: () => context.push('/scan'),
                       child: const SizedBox(
                         width: 60,
                         height: 60,
-                        child: Icon(Icons.add_rounded, color: AppColors.ink, size: 28),
+                        child: Icon(Icons.add_rounded, color: Colors.white, size: 28),
                       ),
                     ),
                   ),
