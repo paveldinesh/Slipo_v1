@@ -89,27 +89,14 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
           padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
           child: Column(
             children: [
-              // Brand mark at top
+              // Brand mark at top (logo only, no text)
               Align(
                 alignment: Alignment.centerLeft,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SvgPicture.asset(
-                      'assets/svg/slipo_mark.svg',
-                      width: 28,
-                      height: 28,
-                      fit: BoxFit.contain,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Slipo',
-                      style: t.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.textPrimaryLight,
-                      ),
-                    ),
-                  ],
+                child: SvgPicture.asset(
+                  'assets/svg/slipo_mark.svg',
+                  width: 32,
+                  height: 32,
+                  fit: BoxFit.contain,
                 ),
               ),
               const Spacer(),

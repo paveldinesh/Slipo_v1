@@ -190,7 +190,11 @@ class _ScanReadingScreenState extends State<ScanReadingScreen>
                   width: double.infinity,
                   height: 48,
                   child: OutlinedButton(
-                    onPressed: () => context.pop(),
+                    key: const Key('reading-cancel'),
+                    onPressed: () {
+                      _cancelled = true;
+                      context.pop();
+                    },
                     child: const Text('Cancel'),
                   ),
                 ),
@@ -224,15 +228,6 @@ class _ScanReadingScreenState extends State<ScanReadingScreen>
                   ),
                 ),
               ],
-              const Spacer(),
-              TextButton(
-                key: const Key('reading-cancel'),
-                onPressed: () {
-                  _cancelled = true;
-                  context.pop();
-                },
-                child: const Text('Cancel'),
-              ),
             ],
           ),
         ),
