@@ -13,13 +13,31 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
   bool _checking = true;
+  late final AnimationController _animCtrl;
+  late final Animation<double> _fadeAnim;
+  late final Animation<double> _scaleAnim;
 
   @override
   void initState() {
     super.initState();
+    _animCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    );
+    _fadeAnim = CurvedAnimation(parent: _animCtrl, curve: Curves.easeOut);
+    _scaleAnim = Tween<double>(begin: 0.85, end: 1.0).animate(
+      CurvedAnimation(parent: _animCtrl, curve: Curves.easeOutBack),
+    );
+    _animCtrl.forward();
     _checkFirstLaunch();
+  }
+
+  @override
+  void dispose() {
+    _animCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _checkFirstLaunch() async {
@@ -48,11 +66,17 @@ class _SplashScreenState extends State<SplashScreen> {
       return Scaffold(
         backgroundColor: AppColors.bgLight,
         body: Center(
-          child: SvgPicture.asset(
-            'assets/svg/slipo_mark.svg',
-            width: 84,
-            height: 84,
-            fit: BoxFit.contain,
+          child: FadeTransition(
+            opacity: _fadeAnim,
+            child: ScaleTransition(
+              scale: _scaleAnim,
+              child: SvgPicture.asset(
+                'assets/svg/slipo_mark.svg',
+                width: 84,
+                height: 84,
+                fit: BoxFit.contain,
+              ),
+            ),
           ),
         ),
       );

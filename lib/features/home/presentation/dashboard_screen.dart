@@ -120,7 +120,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       ),
                     ),
                     Positioned.fill(
-                      child: Container(color: Colors.black.withValues(alpha: 0.20)),
+                      child: Container(color: Colors.black.withValues(alpha: 0.28)),
                     ),
                     SafeArea(
                       bottom: false,
@@ -157,7 +157,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                     children: [
                                       Text(
                                         'Good day,',
-                                        style: t.bodySmall?.copyWith(color: Colors.white70),
+                                        style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
                                       ),
                                       Text(
                                         greetingName,
@@ -168,27 +168,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                     ],
                                   ),
                                 ),
-                                InkWell(
-                                  borderRadius: BorderRadius.circular(24),
-                                  onTap: () => context.go('/receipts'),
-                                  child: Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.22),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Center(
-                                      child: SvgPicture.asset(
-                                        'assets/Icons Lucide/Search.svg',
-                                        width: 20,
-                                        height: 20,
-                                        colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
                                 InkWell(
                                   borderRadius: BorderRadius.circular(24),
                                   onTap: () => context.go('/warranty'),
@@ -290,7 +269,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                               _hideAmount
                                   ? 'This year: ₹••••'
                                   : 'This year: ₹${s.totalSpendYear.toStringAsFixed(0)}',
-                              style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.70)),
+                              style: t.bodySmall?.copyWith(color: Colors.white.withValues(alpha: 0.85)),
                             ),
                             const SizedBox(height: 20),
 

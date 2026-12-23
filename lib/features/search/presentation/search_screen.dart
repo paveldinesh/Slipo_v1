@@ -255,13 +255,15 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             ),
             const SizedBox(height: 12),
 
-            // ── Search field (250ms debounce) ──────────────────────────────
+            // ── Search field (250ms debounce, radius 999) ──────────────────
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
                 decoration: BoxDecoration(
-                  color: inputBg,
-                  borderRadius: BorderRadius.circular(14),
+                  color: isDark ? AppColors.surfaceVariantDark : Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: outline),
                 ),
                 child: TextField(
                   controller: _textCtrl,

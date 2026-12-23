@@ -1,14 +1,14 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../home/presentation/dashboard_controller.dart';
+import '../../receipt/data/receipt_repository.dart';
+import '../../receipt/domain/receipt_model.dart';
 import '../../../widgets/receipt_ui.dart';
 import '../../../theme/app_colors.dart';
-import '../../../core/constants/spacing.dart';
-
-final warrantyFilterProvider = StateProvider<String>((ref) => 'All');
+import '../../../core/constants/dimensions.dart';
 
 class WarrantyScreen extends ConsumerStatefulWidget {
   const WarrantyScreen({super.key});
@@ -17,500 +17,377 @@ class WarrantyScreen extends ConsumerStatefulWidget {
   ConsumerState<WarrantyScreen> createState() => _WarrantyScreenState();
 }
 
-class _AnalyticsSparklinePainter extends CustomPainter {
-  final List<double> dataPoints;
-  final Color fillColor;
-  final double animationValue;
+class _WarrantyScreenState extends ConsumerState<WarrantyScreen> {
+  final _searchCtrl = TextEditingController();
+  final _searchFocus = FocusNode();
+  String _filter = 'All';
+  String _query = '';
 
-  _AnalyticsSparklinePainter({
-    required this.dataPoints,
-    required this.fillColor,
-    required this.animationValue,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (dataPoints.isEmpty) return;
-
-    final path = Path();
-    final fillPath = Path();
-
-    final widthStep = size.width / (dataPoints.length - 1);
-    final minVal = dataPoints.reduce((a, b) => a < b ? a : b);
-    final maxVal = dataPoints.reduce((a, b) => a > b ? a : b);
-    final range = maxVal - minVal == 0 ? 1.0 : maxVal - minVal;
-
-    double getY(int index, double val) {
-      final normalized = (val - minVal) / range;
-      final baseHeight = size.height - (normalized * (size.height * 0.4) + (size.height * 0.1));
-      final waveOffset = 3.0 * math.sin(index * 0.8 + animationValue * 2 * math.pi);
-      return baseHeight + waveOffset;
-    }
-
-    path.moveTo(0, getY(0, dataPoints[0]));
-    fillPath.moveTo(0, size.height);
-    fillPath.lineTo(0, getY(0, dataPoints[0]));
-
-    for (int i = 1; i < dataPoints.length; i++) {
-      final x = i * widthStep;
-      final y = getY(i, dataPoints[i]);
-      
-      final prevX = (i - 1) * widthStep;
-      final prevY = getY(i - 1, dataPoints[i - 1]);
-      final controlX1 = prevX + widthStep / 2;
-      final controlY1 = prevY;
-      final controlX2 = prevX + widthStep / 2;
-      final controlY2 = y;
-      
-      path.cubicTo(controlX1, controlY1, controlX2, controlY2, x, y);
-      fillPath.cubicTo(controlX1, controlY1, controlX2, controlY2, x, y);
-    }
-
-    fillPath.lineTo(size.width, size.height);
-    fillPath.close();
-
-    final fillPaint = Paint()
-      ..color = fillColor
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(fillPath, fillPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _AnalyticsSparklinePainter oldDelegate) => true;
-}
-
-class _WarrantyScreenState extends ConsumerState<WarrantyScreen> with SingleTickerProviderStateMixin {
-  late AnimationController _waveAnimController;
-
-  @override
-  void initState() {
-    super.initState();
-    _waveAnimController = AnimationController(
-      vsync: this,
-      duration: const Duration(seconds: 4),
-    );
-    _waveAnimController.repeat();
-  }
+  static const _filters = ['All', 'Active', 'Expiring', 'Expired'];
 
   @override
   void dispose() {
-    _waveAnimController.dispose();
+    _searchCtrl.dispose();
+    _searchFocus.dispose();
     super.dispose();
+  }
+
+  Future<void> _showRowMenu(ReceiptModel r) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Edit'),
+              onTap: () => Navigator.pop(ctx, 'edit'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+              title: const Text('Delete', style: TextStyle(color: AppColors.error)),
+              onTap: () => Navigator.pop(ctx, 'delete'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'edit') {
+      context.push('/preview', extra: {'receipt': r, 'imagePath': r.imageUrl});
+    } else if (action == 'delete') {
+      await _confirmDelete(r);
+    }
+  }
+
+  Future<void> _confirmDelete(ReceiptModel r) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete this warranty?'),
+        content: const Text("This can't be undone."),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final repo = ref.read(receiptRepositoryProvider);
+    await repo.deleteReceipt(r.id);
+    ref.invalidate(dashboardReceiptsProvider);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 5),
+        content: const Text('Warranty deleted'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async {
+            await repo.addReceipt(r);
+            ref.invalidate(dashboardReceiptsProvider);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _openFilterSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final f in _filters)
+                ChoiceChip(
+                  label: Text(f),
+                  selected: _filter == f,
+                  selectedColor: AppColors.accent,
+                  labelStyle: TextStyle(
+                    color: _filter == f ? Colors.white : AppColors.textPrimaryLight,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  onSelected: (_) {
+                    setState(() => _filter = f);
+                    Navigator.pop(ctx);
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final receipts = ref.watch(dashboardReceiptsProvider).value ?? [];
-    final filter = ref.watch(warrantyFilterProvider);
+    final async = ref.watch(dashboardReceiptsProvider);
+    final all = async.value ?? const <ReceiptModel>[];
+    final now = DateTime.now();
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final t = Theme.of(context).textTheme;
 
     final bg = isDark ? AppColors.bgDark : AppColors.bgLight;
     final cardBg = isDark ? AppColors.surfaceDark : Colors.white;
+    final outline = isDark ? AppColors.outlineDark : AppColors.outlineLight;
     final textPrimary = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
     final textSec = isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
 
-    final now = DateTime.now();
-    final warrantyItems = receipts.where((r) => r.warrantyMonths != null && r.warrantyMonths! > 0).toList();
+    final warranties = all.where((r) => (r.warrantyMonths ?? 0) > 0).toList();
+    final expiring = <ReceiptModel>[];
+    final active = <ReceiptModel>[];
+    final expired = <ReceiptModel>[];
 
-    int activeCount = 0;
-    int expiringCount = 0;
-    int expiredCount = 0;
-    final List<double> activePoints = [];
-    final List<double> expiringPoints = [];
-    final List<double> expiredPoints = [];
-
-    for (int i = 0; i < warrantyItems.length; i++) {
-      final r = warrantyItems[i];
-      final exp = warrantyExpiry(r);
-      if (exp.isBefore(now)) {
-        expiredCount++;
-        expiredPoints.add(r.totalAmount);
+    for (final w in warranties) {
+      final days = warrantyExpiry(w).difference(now).inDays;
+      if (days < 0) {
+        expired.add(w);
+      } else if (days <= 30) {
+        expiring.add(w);
       } else {
-        activeCount++;
-        activePoints.add(r.totalAmount);
-        final diff = exp.difference(now).inDays;
-        if (diff <= 30) {
-          expiringCount++;
-          expiringPoints.add(r.totalAmount);
-        }
+        active.add(w);
       }
     }
 
-    // Fallbacks if data points list is too small
-    if (activePoints.length < 2) activePoints.addAll([100.0, 150.0, 80.0, 200.0]);
-    if (expiringPoints.length < 2) expiringPoints.addAll([50.0, 60.0, 45.0, 80.0]);
-    if (expiredPoints.length < 2) expiredPoints.addAll([120.0, 90.0, 110.0, 70.0]);
+    bool matchesQuery(ReceiptModel w) {
+      if (_query.isEmpty) return true;
+      return w.merchant.toLowerCase().contains(_query.toLowerCase());
+    }
 
-    final filtered = warrantyItems.where((r) {
-      final exp = warrantyExpiry(r);
-      final isExp = exp.isBefore(now);
-      final diff = exp.difference(now).inDays;
-      switch (filter) {
-        case 'Active': return !isExp;
-        case 'Expiring': return !isExp && diff <= 30;
-        case 'Expired': return isExp;
-        default: return true;
-      }
-    }).toList()
-      ..sort((a, b) {
-        final expA = warrantyExpiry(a);
-        final expB = warrantyExpiry(b);
-        final isExpA = expA.isBefore(now);
-        final isExpB = expB.isBefore(now);
-        if (isExpA != isExpB) return isExpA ? 1 : -1;
-        return expA.compareTo(expB);
-      });
+    final showExpiring = (_filter == 'All' || _filter == 'Expiring') ? expiring.where(matchesQuery).toList() : const <ReceiptModel>[];
+    final showActive = (_filter == 'All' || _filter == 'Active') ? active.where(matchesQuery).toList() : const <ReceiptModel>[];
+    final showExpired = (_filter == 'All' || _filter == 'Expired') ? expired.where(matchesQuery).toList() : const <ReceiptModel>[];
+    final anyShown = showExpiring.isNotEmpty || showActive.isNotEmpty || showExpired.isNotEmpty;
 
     return Scaffold(
       backgroundColor: bg,
       body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            // ── Header Section ─────────────────────────────────────────────
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(spaceLg, spaceMd, spaceLg, spaceSm),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Warranty',
-                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: textPrimary,
-                              fontSize: 24,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Manage all your product warranties and receipts',
-                            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // ── Header ─────────────────────────────────────────────────────
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        GestureDetector(
-                          onTap: () => context.go('/receipts'),
-                          child: Container(
-                            width: 36,
-                            height: 36,
-                            decoration: BoxDecoration(
-                              color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(Icons.search_rounded, color: textPrimary, size: 18),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(Icons.tune_rounded, color: textPrimary, size: 18),
+                        Text('Warranty', style: t.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: textPrimary)),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${active.length} active · ${expiring.length} expiring · ${expired.length} expired',
+                          style: t.bodySmall?.copyWith(color: textSec),
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-            ),
-
-            // ── Stats row (Three Summary Cards) ───────────────────────────
-            SliverToBoxAdapter(
-              child: AnimatedBuilder(
-                animation: _waveAnimController,
-                builder: (context, child) {
-                  return Padding(
-                    padding: const EdgeInsets.fromLTRB(spaceLg, spaceMd, spaceLg, 0),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: _StatCard(
-                            label: 'Active',
-                            count: activeCount,
-                            subtitle: 'Items covered',
-                            icon: Icons.shield_rounded,
-                            iconColor: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
-                            iconBg: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
-                            cardBg: cardBg,
-                            textPrimary: textPrimary,
-                            textSec: textSec,
-                            isDark: isDark,
-                            waveColor: AppColors.obsidianBlack.withValues(alpha: 0.04),
-                            wavePoints: activePoints,
-                            animationValue: _waveAnimController.value,
-                          ),
-                        ),
-                        const SizedBox(width: spaceSm),
-                        Expanded(
-                          child: _StatCard(
-                            label: 'Expiring',
-                            count: expiringCount,
-                            subtitle: expiringCount > 0 ? '$expiringCount expiring soon' : 'No items expiring',
-                            icon: Icons.access_time_filled_rounded,
-                            iconColor: AppColors.warning,
-                            iconBg: AppColors.warning.withValues(alpha: 0.15),
-                            cardBg: cardBg,
-                            textPrimary: textPrimary,
-                            textSec: textSec,
-                            isDark: isDark,
-                            waveColor: AppColors.warning.withValues(alpha: 0.05),
-                            wavePoints: expiringPoints,
-                            animationValue: _waveAnimController.value,
-                          ),
-                        ),
-                        const SizedBox(width: spaceSm),
-                        Expanded(
-                          child: _StatCard(
-                            label: 'Expired',
-                            count: expiredCount,
-                            subtitle: 'Action required',
-                            icon: Icons.warning_rounded,
-                            iconColor: AppColors.error,
-                            iconBg: AppColors.error.withValues(alpha: 0.15),
-                            cardBg: cardBg,
-                            textPrimary: textPrimary,
-                            textSec: textSec,
-                            isDark: isDark,
-                            waveColor: AppColors.error.withValues(alpha: 0.05),
-                            wavePoints: expiredPoints,
-                            animationValue: _waveAnimController.value,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-
-            // ── Filter pills ───────────────────────────────────────────────
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(spaceLg, spaceLg, spaceLg, 0),
-                child: Container(
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
-                    borderRadius: BorderRadius.circular(22),
                   ),
-                  padding: const EdgeInsets.all(4),
-                  child: Row(
-                    children: ['All', 'Active', 'Expiring', 'Expired'].map((f) {
-                      final sel = f == filter;
-                      return Expanded(
-                        child: GestureDetector(
-                          onTap: () => ref.read(warrantyFilterProvider.notifier).state = f,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: sel
-                                  ? (isDark ? Colors.white : AppColors.obsidianBlack)
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              f,
-                              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: sel
-                                    ? (isDark ? Colors.black : Colors.white)
-                                    : textSec,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ),
-            ),
-
-            // ── List ──────────────────────────────────────────────────────
-            if (filtered.isEmpty)
-              SliverPadding(
-                padding: const EdgeInsets.only(top: 60),
-                sliver: SliverToBoxAdapter(
-                  child: Column(
-                    children: [
-                      Icon(Icons.shield_outlined, size: 52, color: textSec.withValues(alpha: 0.3)),
-                      const SizedBox(height: spaceMd),
-                      Text(
-                        filter == 'All'
-                            ? 'No warranties yet'
-                            : 'No ${filter.toLowerCase()} warranties',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textSec),
+                  SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: IconButton(
+                      tooltip: 'Search',
+                      onPressed: () => _searchFocus.requestFocus(),
+                      icon: SvgPicture.asset(
+                        'assets/Icons Lucide/Search.svg',
+                        width: 20,
+                        height: 20,
+                        colorFilter: ColorFilter.mode(textPrimary, BlendMode.srcIn),
                       ),
-                    ],
+                    ),
+                  ),
+                  SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: IconButton(
+                      tooltip: 'Filter',
+                      onPressed: _openFilterSheet,
+                      icon: SvgPicture.asset(
+                        'assets/Icons Lucide/Filter.svg',
+                        width: 20,
+                        height: 20,
+                        colorFilter: ColorFilter.mode(textPrimary, BlendMode.srcIn),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // ── Search field (radius 999, 1px border) ──────────────────────
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  color: isDark ? AppColors.surfaceVariantDark : Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: outline),
+                ),
+                child: TextField(
+                  controller: _searchCtrl,
+                  focusNode: _searchFocus,
+                  onChanged: (v) => setState(() => _query = v.trim()),
+                  style: t.bodyMedium?.copyWith(color: textPrimary),
+                  decoration: InputDecoration(
+                    hintText: 'Search warranties',
+                    hintStyle: t.bodyMedium?.copyWith(color: textSec),
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: SvgPicture.asset(
+                        'assets/Icons Lucide/Search.svg',
+                        width: 20,
+                        height: 20,
+                        colorFilter: ColorFilter.mode(textSec, BlendMode.srcIn),
+                      ),
+                    ),
+                    suffixIcon: _query.isNotEmpty
+                        ? SizedBox(
+                            width: 44,
+                            height: 44,
+                            child: IconButton(
+                              tooltip: 'Clear',
+                              icon: Icon(Icons.close_rounded, color: textSec, size: 20),
+                              onPressed: () {
+                                _searchCtrl.clear();
+                                setState(() => _query = '');
+                              },
+                            ),
+                          )
+                        : null,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(spaceLg, spaceMd, spaceLg, 100),
-                sliver: SliverList(
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) {
-                      final r = filtered[index];
-                      final exp = warrantyExpiry(r);
-                      final isExp = exp.isBefore(now);
-                      final diff = exp.difference(now).inDays;
-                      final parts = r.merchant.split(' | ');
-                      final title = parts.first;
-                      final store = parts.length > 1 ? parts.last : '';
+              ),
+            ),
+            const SizedBox(height: 12),
 
-                      Color badgeBg, badgeFg;
-                      String badgeLabel;
-                      if (isExp) {
-                        badgeBg = AppColors.errorLight;
-                        badgeFg = AppColors.error;
-                        badgeLabel = 'EXPIRED';
-                      } else {
-                        badgeBg = isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill;
-                        badgeFg = isDark ? Colors.white : AppColors.obsidianBlack;
-                        badgeLabel = '${diff}D LEFT';
-                      }
-
-                      final (catBg, catFg, catIcon) = categoryStyle(r.category);
-
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: spaceSm),
+            // ── Filter chips ───────────────────────────────────────────────
+            SizedBox(
+              height: 36,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                children: [
+                  for (final f in _filters)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: GestureDetector(
+                        onTap: () => setState(() => _filter = f),
                         child: Container(
+                          height: 36,
+                          alignment: Alignment.center,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
                           decoration: BoxDecoration(
-                            color: cardBg,
-                            borderRadius: BorderRadius.circular(16),
-                            boxShadow: [
-                              if (isDark)
-                                BoxShadow(
-                                  color: Colors.white.withValues(alpha: 0.03),
-                                  blurRadius: 20,
-                                  offset: const Offset(0, 4),
-                                )
-                              else
-                                BoxShadow(
-                                  color: AppColors.obsidianBlack.withValues(alpha: 0.07),
-                                  blurRadius: 18,
-                                  offset: const Offset(0, 6),
-                                ),
-                            ],
+                            color: _filter == f
+                                ? AppColors.accent
+                                : (isDark ? AppColors.surfaceVariantDark : const Color(0xFFF4F4F6)),
+                            borderRadius: BorderRadius.circular(999),
                           ),
-                          child: InkWell(
-                            onTap: () => context.push('/receipt/${r.id}'),
-                            borderRadius: BorderRadius.circular(16),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: spaceMd, vertical: 12),
-                              child: Row(
-                                children: [
-                                  // Category square icon badge (rounded)
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: catBg,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Icon(catIcon, color: catFg, size: 20),
-                                  ),
-                                  const SizedBox(width: spaceMd),
-                                  // Title + subtitle
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          title.length > 14 ? '${title.substring(0, 14)}...' : title,
-                                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                                            fontWeight: FontWeight.w500,
-                                            color: textPrimary,
-                                          ),
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          '${store.isNotEmpty ? '$store • ' : ''}Expires ${DateFormat('d MMM yyyy').format(exp)}',
-                                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: textSec),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: spaceSm),
-                                  // Countdown badge
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(8)),
-                                    child: Text(
-                                      badgeLabel,
-                                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                                        fontWeight: FontWeight.bold,
-                                        color: badgeFg,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  // ⋮ Quick actions
-                                  PopupMenuButton<String>(
-                                    icon: Icon(Icons.more_vert_rounded, color: textSec, size: 20),
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                                    color: cardBg,
-                                    elevation: 6,
-                                    padding: EdgeInsets.zero,
-                                    onSelected: (value) {
-                                      if (value == 'view') {
-                                        context.push('/receipt/${r.id}');
-                                      } else if (value == 'pdf') {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('PDF export coming soon'),
-                                            duration: Duration(seconds: 2),
-                                          ),
-                                        );
-                                      }
-                                    },
-                                    itemBuilder: (_) => [
-                                      PopupMenuItem(
-                                        value: 'view',
-                                        child: Row(
-                                          children: [
-                                            Icon(Icons.receipt_long_outlined, size: 18, color: textPrimary),
-                                            const SizedBox(width: spaceSm),
-                                            Text('View Full Receipt', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: textPrimary)),
-                                          ],
-                                        ),
-                                      ),
-                                      PopupMenuItem(
-                                        value: 'pdf',
-                                        child: Row(
-                                          children: [
-                                            const Icon(Icons.picture_as_pdf_outlined, size: 18, color: AppColors.primary),
-                                            const SizedBox(width: spaceSm),
-                                            Text('Share PDF', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.primary)),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
+                          child: Text(
+                            f,
+                            style: t.labelSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: _filter == f ? Colors.white : textPrimary,
                             ),
                           ),
                         ),
-                      );
-                    },
-                    childCount: filtered.length,
-                  ),
-                ),
+                      ),
+                    ),
+                ],
               ),
+            ),
+            const SizedBox(height: 16),
+
+            // ── Grouped List / Empty State ─────────────────────────────────
+            Expanded(
+              child: !anyShown
+                  ? EmptyVaultState(
+                      icon: Icons.verified_user_outlined,
+                      title: _filter == 'All'
+                          ? 'No warranties yet'
+                          : 'No ${_filter.toLowerCase()} warranties',
+                      subtitle: 'Add a warranty to track when it expires',
+                      actionLabel: 'Add a warranty',
+                      onAction: () => context.push('/preview', extra: {'isManualEntry': true}),
+                    )
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, AppDimensions.bottomNavClearance),
+                      children: [
+                        if (showExpiring.isNotEmpty) ...[
+                          _GroupHeader('Expiring soon', textSec),
+                          for (final w in showExpiring) ...[
+                            _WarrantyCard(
+                              receipt: w,
+                              status: 'Expiring',
+                              cardBg: cardBg,
+                              outline: outline,
+                              textPrimary: textPrimary,
+                              textSec: textSec,
+                              accentColor: AppColors.warning,
+                              badgeBg: AppColors.warningLight,
+                              onTap: () => context.push('/receipt/${w.id}'),
+                              onMenu: () => _showRowMenu(w),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          const SizedBox(height: 12),
+                        ],
+                        if (showActive.isNotEmpty) ...[
+                          _GroupHeader('Active', textSec),
+                          for (final w in showActive) ...[
+                            _WarrantyCard(
+                              receipt: w,
+                              status: 'Active',
+                              cardBg: cardBg,
+                              outline: outline,
+                              textPrimary: textPrimary,
+                              textSec: textSec,
+                              accentColor: const Color(0xFF6B6F7B),
+                              badgeBg: const Color(0xFFF4F4F6),
+                              onTap: () => context.push('/receipt/${w.id}'),
+                              onMenu: () => _showRowMenu(w),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          const SizedBox(height: 12),
+                        ],
+                        if (showExpired.isNotEmpty) ...[
+                          _GroupHeader('Expired', textSec),
+                          for (final w in showExpired) ...[
+                            _WarrantyCard(
+                              receipt: w,
+                              status: 'Expired',
+                              cardBg: cardBg,
+                              outline: outline,
+                              textPrimary: textPrimary,
+                              textSec: textSec,
+                              accentColor: AppColors.error,
+                              badgeBg: AppColors.errorLight,
+                              onTap: () => context.push('/receipt/${w.id}'),
+                              onMenu: () => _showRowMenu(w),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                        ],
+                      ],
+                    ),
+            ),
           ],
         ),
       ),
@@ -518,117 +395,133 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> with SingleTick
   }
 }
 
-class _StatCard extends StatelessWidget {
-  final String label;
-  final int count;
-  final String subtitle;
-  final IconData icon;
-  final Color iconColor;
-  final Color iconBg;
+class _GroupHeader extends StatelessWidget {
+  final String title;
+  final Color color;
+  const _GroupHeader(this.title, this.color);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w600,
+            ),
+      ),
+    );
+  }
+}
+
+class _WarrantyCard extends StatelessWidget {
+  final ReceiptModel receipt;
+  final String status;
   final Color cardBg;
+  final Color outline;
   final Color textPrimary;
   final Color textSec;
-  final bool isDark;
-  final Color waveColor;
-  final List<double> wavePoints;
-  final double animationValue;
+  final Color accentColor;
+  final Color badgeBg;
+  final VoidCallback onTap;
+  final VoidCallback onMenu;
 
-  const _StatCard({
-    required this.label,
-    required this.count,
-    required this.subtitle,
-    required this.icon,
-    required this.iconColor,
-    required this.iconBg,
+  const _WarrantyCard({
+    required this.receipt,
+    required this.status,
     required this.cardBg,
+    required this.outline,
     required this.textPrimary,
     required this.textSec,
-    required this.isDark,
-    required this.waveColor,
-    required this.wavePoints,
-    required this.animationValue,
+    required this.accentColor,
+    required this.badgeBg,
+    required this.onTap,
+    required this.onMenu,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 125,
-      decoration: BoxDecoration(
-        color: cardBg,
+    final t = Theme.of(context).textTheme;
+    final expiry = warrantyExpiry(receipt);
+    final fmt = DateFormat('d MMM yyyy');
+
+    return Material(
+      color: cardBg,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isDark ? AppColors.outlineDark : AppColors.outlineLight),
-      ),
-      child: Stack(
-        children: [
-          // Wave graphic
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 38,
-            child: ClipRRect(
-              borderRadius: const BorderRadius.only(
-                bottomLeft: Radius.circular(15),
-                bottomRight: Radius.circular(15),
-              ),
-              child: CustomPaint(
-                painter: _AnalyticsSparklinePainter(
-                  dataPoints: wavePoints,
-                  fillColor: waveColor,
-                  animationValue: animationValue,
+        onTap: onTap,
+        onLongPress: onMenu,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: outline),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: SvgPicture.asset(
+                    'assets/Icons Lucide/Warrenty.svg',
+                    width: 20,
+                    height: 20,
+                    colorFilter: ColorFilter.mode(accentColor, BlendMode.srcIn),
+                  ),
                 ),
               ),
-            ),
-          ),
-          // Content
-          Padding(
-            padding: const EdgeInsets.all(spaceMd),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(color: iconBg, shape: BoxShape.circle),
-                      child: Icon(icon, color: iconColor, size: 14),
-                    ),
                     Text(
-                      label,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: textSec,
-                      ),
+                      receipt.merchant.split(' | ').last,
+                      style: t.titleSmall?.copyWith(color: textPrimary, fontWeight: FontWeight.w600),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${fmt.format(receipt.purchaseDate)} → ${fmt.format(expiry)}',
+                      style: t.bodySmall?.copyWith(color: textSec),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '$count',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: (label == 'Expiring' && count > 0)
-                        ? AppColors.warning
-                        : ((label == 'Expired' && count > 0) ? AppColors.error : textPrimary),
-                  ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: badgeBg,
+                  borderRadius: BorderRadius.circular(999),
                 ),
-                const Spacer(),
-                Text(
-                  subtitle,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    fontSize: 8,
-                    fontWeight: FontWeight.w600,
-                    color: textSec,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: Text(
+                  status,
+                  style: t.labelSmall?.copyWith(color: accentColor, fontWeight: FontWeight.w600),
                 ),
-              ],
-            ),
+              ),
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: IconButton(
+                  tooltip: 'More',
+                  onPressed: onMenu,
+                  icon: Icon(Icons.more_horiz_rounded, color: textSec, size: 20),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

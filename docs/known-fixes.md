@@ -1,4 +1,4 @@
-# ReceiptVault — Known Fixes Log
+# Slipo — Known Fixes Log
 
 Running log of bugs identified and resolved. Check here before re-diagnosing any issue.  
 Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`

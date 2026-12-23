@@ -300,21 +300,30 @@ class TotalParser {
     final endOfToday = DateTime(ref.year, ref.month, ref.day, 23, 59, 59);
     final tenYearsAgo = DateTime(ref.year - 10, ref.month, ref.day);
     final dateRe = RegExp(r'\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})\b');
+    final printedRe = RegExp(r'\bprinted(\s+(on|at))?\b', caseSensitive: false);
+    final labelRe = RegExp(r'\b(bill\s+date|invoice\s+date|date|dt)\b', caseSensitive: false);
 
-    for (final row in rows) {
-      final m = dateRe.firstMatch(row);
-      if (m == null) continue;
+    DateTime? tryParseMatch(RegExpMatch m) {
       final day = int.tryParse(m.group(1)!);
       final month = int.tryParse(m.group(2)!);
       var year = int.tryParse(m.group(3)!);
-      if (day == null || month == null || year == null) continue;
+      if (day == null || month == null || year == null) return null;
       if (year < 100) year += 2000;
-      if (month < 1 || month > 12 || day < 1 || day > 31) continue;
+      if (month < 1 || month > 12 || day < 1 || day > 31) return null;
       final candidate = DateTime(year, month, day);
       if (candidate.isAfter(endOfToday) || candidate.isBefore(tenYearsAgo)) {
         return null;
       }
       return candidate;
+    }
+
+    for (final row in rows) {
+      if (printedRe.hasMatch(row)) continue;
+      if (!labelRe.hasMatch(row)) continue;
+      final m = dateRe.firstMatch(row);
+      if (m == null) continue;
+      final parsed = tryParseMatch(m);
+      if (parsed != null) return parsed;
     }
     return null;
   }
