@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../../core/constants/app_constants.dart';
@@ -541,7 +542,14 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
                           color: isDark ? AppColors.surfaceVariantDark : AppColors.softLightFill,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(_categoryIcon(cat.category), size: 20, color: textSec),
+                        child: Center(
+                          child: SvgPicture.asset(
+                            categorySvgAsset(cat.category),
+                            width: 20,
+                            height: 20,
+                            colorFilter: ColorFilter.mode(textSec, BlendMode.srcIn),
+                          ),
+                        ),
                       ),
                       const SizedBox(width: spaceMd),
                       Expanded(
@@ -582,25 +590,6 @@ class _StatsScreenState extends ConsumerState<StatsScreen> {
         ],
       ),
     );
-  }
-
-  IconData _categoryIcon(String cat) {
-    switch (cat) {
-      case 'Food':
-        return Icons.restaurant_outlined;
-      case 'Electronics':
-        return Icons.devices_outlined;
-      case 'Fashion':
-        return Icons.checkroom_outlined;
-      case 'Grocery':
-        return Icons.local_grocery_store_outlined;
-      case 'Travel':
-        return Icons.directions_car_outlined;
-      case 'Health':
-        return Icons.local_hospital_outlined;
-      default:
-        return Icons.category_outlined;
-    }
   }
 }
 

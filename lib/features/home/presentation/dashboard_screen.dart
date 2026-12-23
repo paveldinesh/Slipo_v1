@@ -142,7 +142,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                       color: Colors.white.withValues(alpha: 0.22),
                                       shape: BoxShape.circle,
                                     ),
-                                    child: const Icon(Icons.person_outline_rounded, color: Colors.white, size: 22),
+                                    child: Center(
+                                      child: SvgPicture.asset(
+                                        'assets/Icons Lucide/Profile.svg',
+                                        width: 20,
+                                        height: 20,
+                                        colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                                      ),
+                                    ),
                                   ),
                                 ),
                                 Expanded(
@@ -171,7 +178,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                       color: Colors.white.withValues(alpha: 0.22),
                                       shape: BoxShape.circle,
                                     ),
-                                    child: const Icon(Icons.search_rounded, color: Colors.white, size: 22),
+                                    child: Center(
+                                      child: SvgPicture.asset(
+                                        'assets/Icons Lucide/Search.svg',
+                                        width: 20,
+                                        height: 20,
+                                        colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                                      ),
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -188,7 +202,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                                     child: Stack(
                                       alignment: Alignment.center,
                                       children: [
-                                        const Icon(Icons.notifications_none_rounded, color: Colors.white, size: 22),
+                                        SvgPicture.asset(
+                                          'assets/Icons Lucide/notification.svg',
+                                          width: 20,
+                                          height: 20,
+                                          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
+                                        ),
                                         if (hasExpiring)
                                           Positioned(
                                             top: 10,
@@ -279,13 +298,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             Row(
                               children: [
                                 _HeroPill(
-                                  Icons.arrow_upward_rounded,
+                                  'assets/Icons Lucide/Upload.svg',
                                   'Upload',
                                   () => context.push('/scan?source=gallery'),
                                 ),
                                 const SizedBox(width: 12),
                                 _HeroPill(
-                                  Icons.edit_outlined,
+                                  'assets/Icons Lucide/Manual.svg',
                                   'Manual',
                                   () => context.push('/preview', extra: {'isManualEntry': true}),
                                 ),
@@ -367,7 +386,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       Text('Recent receipts', style: t.titleLarge),
                       const Spacer(),
                     PopupMenuButton<String>(
-                      icon: const Icon(Icons.filter_list_rounded, size: 20),
+                      icon: SvgPicture.asset(
+                        'assets/Icons Lucide/Filter.svg',
+                        width: 20,
+                        height: 20,
+                        colorFilter: ColorFilter.mode(theme.colorScheme.onSurface, BlendMode.srcIn),
+                      ),
                       tooltip: 'Filter receipts',
                       onSelected: (v) {
                         setState(() {
@@ -458,10 +482,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 }
 
 class _HeroPill extends StatelessWidget {
-  final IconData icon;
+  final String svgAsset;
   final String label;
   final VoidCallback onTap;
-  const _HeroPill(this.icon, this.label, this.onTap);
+  const _HeroPill(this.svgAsset, this.label, this.onTap);
 
   @override
   Widget build(BuildContext context) {
@@ -479,7 +503,12 @@ class _HeroPill extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 18, color: AppColors.accent),
+                SvgPicture.asset(
+                  svgAsset,
+                  width: 18,
+                  height: 18,
+                  colorFilter: const ColorFilter.mode(AppColors.accent, BlendMode.srcIn),
+                ),
                 const SizedBox(width: 8),
                 Text(
                   label,
@@ -615,7 +644,12 @@ class _Row extends StatelessWidget {
             ],
           ]),
           IconButton(
-            icon: const Icon(Icons.delete_outline_rounded, size: 20),
+            icon: SvgPicture.asset(
+              'assets/Icons Lucide/Delete.svg',
+              width: 20,
+              height: 20,
+              colorFilter: ColorFilter.mode(Theme.of(context).colorScheme.onSurfaceVariant, BlendMode.srcIn),
+            ),
             tooltip: 'Remove receipt',
             onPressed: onRemove,
           ),

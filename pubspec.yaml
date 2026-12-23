@@ -65,6 +65,7 @@ flutter:
     - assets/images/Home_12.png
     - assets/images/Icons/
     - assets/icons/
+    - assets/Icons Lucide/
     - assets/icons/android/app_icon.png
     - assets/icons/android/lucide/
     - assets/svg/

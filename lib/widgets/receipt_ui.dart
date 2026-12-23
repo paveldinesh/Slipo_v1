@@ -110,3 +110,24 @@ class EmptyVaultState extends StatelessWidget {
     );
   }
 }
+
+String categorySvgAsset(String category) {
+  switch (category.toLowerCase()) {
+    case 'electronics':
+      return 'assets/Icons Lucide/Electronics.svg';
+    case 'fashion':
+      return 'assets/Icons Lucide/Fashion.svg';
+    case 'food':
+      return 'assets/Icons Lucide/food.svg';
+    case 'grocery':
+    case 'groceries':
+      return 'assets/Icons Lucide/groceries.svg';
+    case 'health':
+      return 'assets/Icons Lucide/Health.svg';
+    case 'travel':
+    case 'fuel':
+      return 'assets/Icons Lucide/Travel.svg';
+    default:
+      return 'assets/Icons Lucide/Other.svg';
+  }
+}

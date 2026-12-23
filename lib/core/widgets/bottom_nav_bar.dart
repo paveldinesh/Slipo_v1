@@ -14,7 +14,7 @@ class MainShell extends StatelessWidget {
     final barBg = isDark ? AppColors.surfaceDark : Colors.white;
     final inactiveColor = isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;
 
-    Widget item(IconData? icon, String label, String path, {String? svgAsset}) {
+    Widget item(String svgAsset, String label, String path) {
       final active = loc.startsWith(path);
       final color = active ? AppColors.accent : inactiveColor;
       return Expanded(
@@ -25,15 +25,12 @@ class MainShell extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                if (svgAsset != null)
-                  SvgPicture.asset(
-                    svgAsset,
-                    width: 24,
-                    height: 24,
-                    colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
-                  )
-                else
-                  Icon(icon, size: 24, color: color),
+                SvgPicture.asset(
+                  svgAsset,
+                  width: 24,
+                  height: 24,
+                  colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   label,
@@ -75,11 +72,11 @@ class MainShell extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    item(Icons.home_rounded, 'Home', '/home'),
-                    item(Icons.bar_chart_rounded, 'Stats', '/stats'),
+                    item('assets/Icons Lucide/Home.svg', 'Home', '/home'),
+                    item('assets/Icons Lucide/Stats.svg', 'Stats', '/stats'),
                     const SizedBox(width: 64),
-                    item(null, 'Receipts', '/receipts', svgAsset: 'assets/icons/receipt_nav.svg'),
-                    item(Icons.shield_rounded, 'Warranty', '/warranty'),
+                    item('assets/Icons Lucide/Receipt.svg', 'Receipts', '/receipts'),
+                    item('assets/Icons Lucide/Warrenty.svg', 'Warranty', '/warranty'),
                   ],
                 ),
               ),
