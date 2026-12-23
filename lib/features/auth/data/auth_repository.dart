@@ -99,6 +99,9 @@ class FirebaseAuthRepository implements AuthRepository {
     }
   }
 
+  /// Set to the OAuth client_type 3 web client ID from google-services.json.
+  static const String googleWebClientId = '';
+
   @override
   Future<UserModel?> signInWithGoogle() async {
     if (!_isFirebaseAvailable) {
@@ -110,10 +113,19 @@ class FirebaseAuthRepository implements AuthRepository {
       _localAuthController.add(_mockUser);
       return _mockUser;
     }
+    if (googleWebClientId.trim().isEmpty) {
+      throw Exception("Google sign-in isn't set up yet. Use email to sign in.");
+    }
     try {
-      final account = await GoogleSignIn().signIn();
+      final account = await GoogleSignIn(
+        serverClientId: googleWebClientId,
+        scopes: const ['email', 'profile'],
+      ).signIn();
       if (account == null) return null;
       final auth = await account.authentication;
+      if (auth.idToken == null) {
+        throw Exception("Google didn't return a sign-in token. Check the web client ID.");
+      }
       final credential = GoogleAuthProvider.credential(
         accessToken: auth.accessToken,
         idToken: auth.idToken,
@@ -128,16 +140,22 @@ class FirebaseAuthRepository implements AuthRepository {
         photoUrl: user.photoURL,
       );
     } on PlatformException catch (e) {
-      // DEVELOPER_ERROR (code 10): add the Android SHA-1 fingerprint in Firebase project settings.
       debugPrint('Google sign-in PlatformException (${e.code}): ${e.message}');
-      final isDevError = e.code == '10' || (e.message?.contains('10') ?? false) || (e.message?.contains('DEVELOPER_ERROR') ?? false);
-      if (isDevError) {
-        throw Exception('Google sign-in is not set up on this device yet.');
+      final code = e.code;
+      final msg = e.message ?? '';
+      if (code == '10' || msg.contains('10') || msg.contains('DEVELOPER_ERROR')) {
+        throw Exception("Google sign-in isn't set up for this build. Add the app's SHA-1 in Firebase, then try again.");
+      }
+      if (code == '12500' || code == '12501') {
+        return null;
+      }
+      if (code == '7') {
+        throw Exception('No internet connection. Check your network and try again.');
       }
       throw Exception('Google sign-in failed. Try again.');
     } catch (e) {
       debugPrint('Google sign-in failed: $e');
-      throw Exception('Google sign-in failed. Try again.');
+      rethrow;
     }
   }
 
