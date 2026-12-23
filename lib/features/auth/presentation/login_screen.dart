@@ -76,7 +76,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     height: 72,
                     fit: BoxFit.contain,
                     errorBuilder: (_, __, ___) => SvgPicture.asset(
-                      'assets/icons/android/lucide/receipt-text.svg',
+                      'assets/Icons Lucide/Receipt.svg',
                       width: 72,
                       height: 72,
                       colorFilter: const ColorFilter.mode(AppColors.accent, BlendMode.srcIn),

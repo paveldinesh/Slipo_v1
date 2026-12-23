@@ -313,21 +313,21 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     Row(
                       children: [
                         _QuickTile(
-                          svgAsset: 'assets/icons/android/lucide/receipt-text.svg',
+                          svgAsset: 'assets/Icons Lucide/Receipt.svg',
                           label: 'Receipts',
                           count: '${s.totalCount}',
                           onTap: () => context.go('/receipts'),
                         ),
                         const SizedBox(width: 12),
                         _QuickTile(
-                          svgAsset: 'assets/icons/android/lucide/certificate.svg',
+                          svgAsset: 'assets/Icons Lucide/Warrenty.svg',
                           label: 'Warranties',
                           count: '${s.activeWarranties}',
                           onTap: () => context.go('/warranty'),
                         ),
                         const SizedBox(width: 12),
                         _QuickTile(
-                          svgAsset: 'assets/icons/android/lucide/clock-exclamation-point.svg',
+                          svgAsset: 'assets/Icons Lucide/Expiring.svg',
                           label: 'Expiring',
                           count: '${s.expiringWarranties.length}',
                           countColor: hasExpiring ? AppColors.warning : null,
@@ -335,7 +335,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         ),
                         const SizedBox(width: 12),
                         _QuickTile(
-                          svgAsset: 'assets/icons/android/lucide/chart-column.svg',
+                          svgAsset: 'assets/Icons Lucide/Stats.svg',
                           label: 'Stats',
                           count: '${s.recentReceipts.where((r) => r.totalAmount > 0).map((r) => '${r.purchaseDate.year}-${r.purchaseDate.month}').toSet().length}',
                           onTap: () => context.go('/stats'),

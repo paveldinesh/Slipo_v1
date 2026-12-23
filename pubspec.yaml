@@ -52,12 +52,7 @@ flutter:
   assets:
     - assets/images/hero_gradient.png
     - assets/images/onboarding_illustration.png
-    - assets/images/logo.png
-    - assets/images/safe_scanner.png
-    - assets/images/Home_12.png
-    - assets/images/Icons/
     - assets/icons/
     - assets/Icons Lucide/
     - assets/icons/android/app_icon.png
-    - assets/icons/android/lucide/
     - assets/svg/

@@ -108,7 +108,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                   'assets/images/onboarding_illustration.png',
                   fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => SvgPicture.asset(
-                    'assets/icons/android/lucide/receipt-text.svg',
+                    'assets/Icons Lucide/Receipt.svg',
                     width: 96,
                     height: 96,
                     colorFilter: const ColorFilter.mode(AppColors.accent, BlendMode.srcIn),
