@@ -103,6 +103,10 @@ Format: `[YYYY-MM-DD] Screen/component — what was wrong → what was fixed`
 - [2026-12-10] `cloud_functions_service.dart` & `receipt_controller.dart` — added `rebuildRowsFromBoxes` fallback using ML Kit bounding boxes when OCR splits table cells.
 - [2026-12-10] `cloud_functions_service.dart` & `scan_and_parser_test.dart` — tightened wrapped-name joining to immediate uppercase `<=3`-word lines.
 - [2026-12-10] `cloud_functions_service.dart` & `scan_and_parser_test.dart` — allowed optional leading serial numbers in `_rowPattern` with 4-row unit test.
+- [2026-12-09] `test/warranty_entry_test.dart` — added unit and widget tests for warranty-only entries, 12/36m expiry, OCR keyword detection, and empty-state CTA.
+- [2026-12-09] `receipt_preview_screen.dart` — added Bill / Warranty card segmented switch and auto-suggest banner on warranty/guarantee OCR keywords.
+- [2026-12-09] `add_warranty_screen.dart` & `app_router.dart` — added manual `AddWarrantyScreen` at `/warranty/add` with sticky Save button and `WARRANTY_CARD` marker.
+- [2026-12-09] `warranty_screen.dart` — added `+ Add warranty` header CTA and `Add your first warranty` empty-state action button.
 
 - [2026-12-09] `test/scan_and_parser_test.dart` — added unit tests for `parseLineItems` (4-row table, header skip, wrapped name) and `TOTAL 778.50` with `computed: false`.
 - [2026-12-09] `receipt_preview_screen.dart` — clear date field and show `"Date not found, please check"` when `purchaseDate` is missing.

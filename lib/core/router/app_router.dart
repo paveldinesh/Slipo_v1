@@ -14,6 +14,7 @@ import '../../features/scan/parsing/total_parser.dart';
 import '../../features/scan/presentation/scan_camera_screen.dart';
 import '../../features/scan/presentation/scan_reading_screen.dart';
 import '../../features/scan/presentation/scan_review_screen.dart';
+import '../../features/warranty/presentation/add_warranty_screen.dart';
 import '../../features/warranty/presentation/warranty_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
 import '../../features/analytics/presentation/stats_screen.dart';
@@ -229,6 +230,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           final id = state.pathParameters['id']!;
           return ReceiptDetailsScreen(receiptId: id);
         },
+      ),
+      GoRoute(
+        path: '/warranty/add',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const AddWarrantyScreen(),
       ),
       GoRoute(
         path: '/settings',
