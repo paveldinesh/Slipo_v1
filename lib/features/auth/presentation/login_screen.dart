@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import '../data/auth_repository.dart';
 import 'auth_controller.dart';
 import '../../../theme/app_colors.dart';
 import '../../../core/constants/spacing.dart';
@@ -64,18 +66,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             children: [
               const SizedBox(height: spaceLg),
 
-              // ── App icon ────────────────────────────────────────────────────
-              Container(
-                width: 76,
-                height: 76,
-                decoration: BoxDecoration(
-                  color: isDark ? AppColors.surfaceVariantDark : AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(20)),
-                child: Icon(
-                  Icons.receipt_long_rounded,
-                  color: theme.colorScheme.primary,
-                  size: 38)),
-              const SizedBox(height: spaceXl),
+              // ── App Icon (centered, 72px, 32px above heading) ──────────────
+              Center(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Image.asset(
+                    'assets/icons/android/app_icon.png',
+                    width: 72,
+                    height: 72,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => SvgPicture.asset(
+                      'assets/Icons Lucide/Receipt.svg',
+                      width: 72,
+                      height: 72,
+                      colorFilter: const ColorFilter.mode(AppColors.accent, BlendMode.srcIn),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 32),
 
               // ── Headline ─────────────────────────────────────────────────────
               Text(
@@ -147,6 +156,35 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 height: 22,
                                 child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                             : const Text('Sign In'))),
+                    const SizedBox(height: spaceMd),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: OutlinedButton.icon(
+                        key: const Key('google-sign-in-button'),
+                        onPressed: authState.isLoading
+                            ? null
+                            : () async {
+                                try {
+                                  final user = await ref.read(authRepositoryProvider).signInWithGoogle();
+                                  if (user != null && context.mounted) {
+                                    context.go('/home');
+                                  }
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(e.toString().replaceFirst('Exception: ', '')),
+                                        backgroundColor: AppColors.error,
+                                      ),
+                                    );
+                                  }
+                                }
+                              },
+                        icon: SvgPicture.asset('assets/icons/google_g.svg', width: 20, height: 20),
+                        label: const Text('Continue with Google'),
+                      ),
+                    ),
                   ])),
 
               // ── Register link ─────────────────────────────────────────────────

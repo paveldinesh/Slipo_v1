@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'fix/**', 'feature/**' ]
   workflow_dispatch:
 
 jobs:
@@ -28,8 +28,19 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Analyze code
+        run: flutter analyze --fatal-infos
+
+      - name: Run tests
+        run: flutter test
+
       - name: Build release APK
         run: flutter build apk --release
+
+      - name: Verify APK package name
+        run: |
+          AAPT=$(find "$ANDROID_SDK_ROOT/build-tools" -name aapt | sort -V | tail -n 1)
+          "$AAPT" dump badging build/app/outputs/flutter-apk/app-release.apk | grep "package: name='com.slipo.app'"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

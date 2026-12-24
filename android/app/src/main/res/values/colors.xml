@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#121318</color>
     <color name="obsidian_black">#0F1015</color>
     <color name="neon_cyan">#00D2B8</color>
 </resources>

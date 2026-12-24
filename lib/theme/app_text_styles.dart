@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
 
-TextTheme buildSlipoTextTheme(Brightness brightness) {
+TextTheme buildReceiptVaultTextTheme(Brightness brightness) {
   final isDark = brightness == Brightness.dark;
   final baseTextColor = isDark ? AppColors.textPrimaryDark : AppColors.textPrimaryLight;
   final mutedTextColor = isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight;

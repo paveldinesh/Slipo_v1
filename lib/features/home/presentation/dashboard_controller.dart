@@ -13,8 +13,35 @@ final dashboardReceiptsProvider = StreamProvider<List<ReceiptModel>>((ref) {
   return repository.streamReceipts(userId);
 });
 
+class HomeTotals {
+  final double monthTotal;
+  final double yearTotal;
+
+  const HomeTotals({required this.monthTotal, required this.yearTotal});
+}
+
+/// Computes month and calendar-year totals from saved totals only,
+/// excluding warranty records and receipts with no total.
+HomeTotals computeHomeTotals(List<ReceiptModel> receipts, {DateTime? now}) {
+  final ref = now ?? DateTime.now();
+  double month = 0.0;
+  double year = 0.0;
+  for (final r in receipts) {
+    final isWarrantyOnly = (r.warrantyMonths ?? 0) > 0 && r.totalAmount <= 0;
+    if (isWarrantyOnly || r.totalAmount <= 0) continue;
+    if (r.purchaseDate.year == ref.year) {
+      year += r.totalAmount;
+      if (r.purchaseDate.month == ref.month) {
+        month += r.totalAmount;
+      }
+    }
+  }
+  return HomeTotals(monthTotal: month, yearTotal: year);
+}
+
 class DashboardStats {
   final double totalSpendMonth;
+  final double totalSpendYear;
   final double totalSpendAllTime;
   final int totalCount;
   final int activeWarranties;
@@ -24,6 +51,7 @@ class DashboardStats {
 
   DashboardStats({
     required this.totalSpendMonth,
+    required this.totalSpendYear,
     required this.totalSpendAllTime,
     required this.totalCount,
     required this.activeWarranties,
@@ -33,13 +61,17 @@ class DashboardStats {
   });
 }
 
+final homeTotalsProvider = Provider<HomeTotals>((ref) {
+  final receipts = ref.watch(dashboardReceiptsProvider).value ?? const <ReceiptModel>[];
+  return computeHomeTotals(receipts);
+});
+
 final dashboardStatsProvider = Provider<DashboardStats>((ref) {
   final receipts = ref.watch(dashboardReceiptsProvider).value ?? [];
   final now = DateTime.now();
   final currentMonth = now.month;
   final currentYear = now.year;
 
-  double totalSpend = 0.0;
   double totalAllTime = 0.0;
   int activeWarranties = 0;
   List<ReceiptModel> expiringWarranties = [];
@@ -48,7 +80,6 @@ final dashboardStatsProvider = Provider<DashboardStats>((ref) {
   for (final r in receipts) {
     totalAllTime += r.totalAmount;
     if (r.purchaseDate.month == currentMonth && r.purchaseDate.year == currentYear) {
-      totalSpend += r.totalAmount;
       categoryMap[r.category] = (categoryMap[r.category] ?? 0.0) + r.totalAmount;
     }
 
@@ -66,8 +97,10 @@ final dashboardStatsProvider = Provider<DashboardStats>((ref) {
 
   final recent = receipts.take(5).toList();
 
+  final totals = computeHomeTotals(receipts, now: now);
   return DashboardStats(
-    totalSpendMonth: totalSpend,
+    totalSpendMonth: totals.monthTotal,
+    totalSpendYear: totals.yearTotal,
     totalSpendAllTime: totalAllTime,
     totalCount: receipts.length,
     activeWarranties: activeWarranties,

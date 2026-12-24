@@ -3,17 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../features/auth/data/auth_repository.dart';
-import '../../features/receipt/domain/receipt_model.dart';
 import '../../features/splash/presentation/splash_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/home/presentation/dashboard_screen.dart';
-import '../../features/receipt/presentation/scan_receipt_screen.dart';
-import '../../features/receipt/presentation/receipt_preview_screen.dart';
+import '../../features/receipt/domain/receipt_model.dart';
 import '../../features/receipt/presentation/receipt_details_screen.dart';
+import '../../features/receipt/presentation/receipt_preview_screen.dart';
+import '../../features/scan/parsing/total_parser.dart';
+import '../../features/scan/presentation/scan_camera_screen.dart';
+import '../../features/scan/presentation/scan_reading_screen.dart';
+import '../../features/scan/presentation/scan_review_screen.dart';
 import '../../features/warranty/presentation/warranty_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
-import '../../features/analytics/presentation/analytics_screen.dart';
+import '../../features/analytics/presentation/stats_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/profile/presentation/settings_screen.dart';
 import '../widgets/bottom_nav_bar.dart';
@@ -87,7 +90,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
-            path: '/search',
+            path: '/receipts',
             pageBuilder: (context, state) => CustomTransitionPage(
               key: state.pageKey,
               child: const SearchScreen(),
@@ -144,10 +147,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
-            path: '/analytics',
+            path: '/stats',
             pageBuilder: (context, state) => CustomTransitionPage(
               key: state.pageKey,
-              child: const AnalyticsScreen(),
+              child: const StatsScreen(),
               transitionsBuilder: (context, animation, secondaryAnimation, child) {
                 return FadeTransition(
                   opacity: CurveTween(curve: Curves.easeInOutCubic).animate(animation),
@@ -167,22 +170,55 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/scan',
         parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => ScanReceiptScreen(
+        builder: (context, state) => ScanCameraScreen(
           startInGallery: state.uri.queryParameters['source'] == 'gallery',
         ),
+        routes: [
+          GoRoute(
+            path: 'review',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (context, state) {
+              final extra = state.extra as Map<String, dynamic>? ?? const {};
+              return ScanReviewPhotoScreen(
+                imagePath: extra['imagePath'] as String? ?? '',
+              );
+            },
+          ),
+          GoRoute(
+            path: 'reading',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (context, state) {
+              final extra = state.extra as Map<String, dynamic>? ?? const {};
+              return ScanReadingScreen(
+                imagePath: extra['imagePath'] as String? ?? '',
+              );
+            },
+          ),
+          GoRoute(
+            path: 'result',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (context, state) {
+              final extra = state.extra as Map<String, dynamic>? ?? const {};
+              return ReceiptPreviewScreen(
+                imagePath: extra['imagePath'] as String?,
+                parsedBill: extra['parsedBill'] as ParsedBill?,
+                isManualEntry: extra['isManualEntry'] == true,
+                existingReceipt: extra['receipt'] as ReceiptModel?,
+              );
+            },
+          ),
+        ],
       ),
       GoRoute(
         path: '/preview',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (context, state) {
-          final extra = state.extra as Map<String, dynamic>?;
+          final extra = state.extra as Map<String, dynamic>? ?? const {};
           return ReceiptPreviewScreen(
-            imagePath: extra?['imagePath'] as String?,
-            ocrText: extra?['ocrText'] as String?,
-            imagePaths: (extra?['imagePaths'] as List<dynamic>?)?.map((e) => e.toString()).toList(),
-            initialPaymentMethod: extra?['paymentMethod'] as String?,
-            parsedData: extra?['parsedData'] as Map<String, dynamic>?,
-            existingReceipt: extra?['receipt'] as ReceiptModel?,
+            imagePath: extra['imagePath'] as String?,
+            parsedBill: extra['parsedBill'] as ParsedBill?,
+            isManualEntry: extra['isManualEntry'] == true,
+            existingReceipt: extra['receipt'] as ReceiptModel?,
           );
         },
       ),

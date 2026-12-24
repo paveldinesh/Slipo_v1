@@ -16,10 +16,10 @@ class AppTheme {
     onSecondary: Colors.white,
     secondaryContainer: AppColors.capsuleNavBar,
     onSecondaryContainer: Colors.white,
-    tertiary: AppColors.neonCyan,
+    tertiary: AppColors.accent,
     onTertiary: AppColors.obsidianBlack,
     tertiaryContainer: AppColors.capsuleNavBar,
-    onTertiaryContainer: AppColors.neonCyan,
+    onTertiaryContainer: AppColors.accent,
     error: AppColors.error,
     onError: Colors.white,
     errorContainer: const Color(0xFF4A1010),
@@ -48,7 +48,7 @@ class AppTheme {
     onSecondary: Colors.white,
     secondaryContainer: AppColors.primaryLight,
     onSecondaryContainer: AppColors.primaryDark,
-    tertiary: AppColors.neonCyan,
+    tertiary: AppColors.accent,
     onTertiary: AppColors.obsidianBlack,
     tertiaryContainer: AppColors.softLightFill,
     onTertiaryContainer: AppColors.obsidianBlack,
@@ -79,7 +79,7 @@ class AppTheme {
   );
 
   static ThemeData buildDarkTheme() {
-    final textTheme = buildSlipoTextTheme(Brightness.dark);
+    final textTheme = buildReceiptVaultTextTheme(Brightness.dark);
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
@@ -116,7 +116,7 @@ class AppTheme {
   }
 
   static ThemeData buildLightTheme() {
-    final textTheme = buildSlipoTextTheme(Brightness.light);
+    final textTheme = buildReceiptVaultTextTheme(Brightness.light);
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,

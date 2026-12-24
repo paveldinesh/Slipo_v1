@@ -1,12 +1,16 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../domain/user_model.dart';
 
 abstract class AuthRepository {
   Stream<UserModel?> get authStateChanges;
   Future<UserModel?> signIn(String email, String password);
+  Future<UserModel?> signInWithGoogle();
   Future<UserModel?> signUp(String email, String password, String name);
   Future<void> signOut();
   UserModel? get currentUser;
@@ -92,6 +96,66 @@ class FirebaseAuthRepository implements AuthRepository {
       await prefs.setString('mock_user_name', displayName);
       _localAuthController.add(_mockUser);
       return _mockUser;
+    }
+  }
+
+  /// Set to the OAuth client_type 3 web client ID from google-services.json.
+  static const String googleWebClientId = '';
+
+  @override
+  Future<UserModel?> signInWithGoogle() async {
+    if (!_isFirebaseAvailable) {
+      _mockUser = const UserModel(
+        uid: 'google_mock_user',
+        email: 'google@slipo.app',
+        displayName: 'Google User',
+      );
+      _localAuthController.add(_mockUser);
+      return _mockUser;
+    }
+    if (googleWebClientId.trim().isEmpty) {
+      throw Exception("Google sign-in isn't set up yet. Use email to sign in.");
+    }
+    try {
+      final account = await GoogleSignIn(
+        serverClientId: googleWebClientId,
+        scopes: const ['email', 'profile'],
+      ).signIn();
+      if (account == null) return null;
+      final auth = await account.authentication;
+      if (auth.idToken == null) {
+        throw Exception("Google didn't return a sign-in token. Check the web client ID.");
+      }
+      final credential = GoogleAuthProvider.credential(
+        accessToken: auth.accessToken,
+        idToken: auth.idToken,
+      );
+      final userCred = await _firebaseAuth!.signInWithCredential(credential);
+      final user = userCred.user;
+      if (user == null) return null;
+      return UserModel(
+        uid: user.uid,
+        email: user.email ?? '',
+        displayName: user.displayName,
+        photoUrl: user.photoURL,
+      );
+    } on PlatformException catch (e) {
+      debugPrint('Google sign-in PlatformException (${e.code}): ${e.message}');
+      final code = e.code;
+      final msg = e.message ?? '';
+      if (code == '10' || msg.contains('10') || msg.contains('DEVELOPER_ERROR')) {
+        throw Exception("Google sign-in isn't set up for this build. Add the app's SHA-1 in Firebase, then try again.");
+      }
+      if (code == '12500' || code == '12501') {
+        return null;
+      }
+      if (code == '7') {
+        throw Exception('No internet connection. Check your network and try again.');
+      }
+      throw Exception('Google sign-in failed. Try again.');
+    } catch (e) {
+      debugPrint('Google sign-in failed: $e');
+      rethrow;
     }
   }
 

@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "372128027144",
+    "project_id": "slipo-f33f9",
+    "storage_bucket": "slipo-f33f9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:372128027144:android:6e7ca5c658252d4edd77bd",
+        "android_client_info": {
+          "package_name": "Com.slipo.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBN8tu_7Pu14_2ymYPGfYGjtWI1ZX9epLM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:372128027144:android:3a4d677f66895825dd77bd",
+        "android_client_info": {
+          "package_name": "com.slipo.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBN8tu_7Pu14_2ymYPGfYGjtWI1ZX9epLM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

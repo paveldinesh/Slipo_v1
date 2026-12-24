@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../../home/presentation/dashboard_controller.dart';
 import '../../receipt/domain/receipt_model.dart';
 
@@ -7,8 +8,13 @@ final searchFilterProvider = StateProvider<String>((ref) => 'All');
 
 final searchResultsProvider = Provider<List<ReceiptModel>>((ref) {
   final receipts = ref.watch(dashboardReceiptsProvider).value ?? [];
-  final query = ref.watch(searchQueryProvider).trim().toLowerCase();
+  final rawQuery = ref.watch(searchQueryProvider).trim().toLowerCase();
+  final normalizedAmountQuery = rawQuery.replaceAll(',', '').replaceAll('₹', '').trim();
   final filter = ref.watch(searchFilterProvider);
+
+  final ddmmyyyy = DateFormat('dd/MM/yyyy');
+  final monthFull = DateFormat('MMMM');
+  final monthShort = DateFormat('MMM');
 
   return receipts.where((r) {
     final matchesFilter = switch (filter) {
@@ -18,19 +24,22 @@ final searchResultsProvider = Provider<List<ReceiptModel>>((ref) {
     };
     if (!matchesFilter) return false;
 
-    if (query.isEmpty) return true;
+    if (rawQuery.isEmpty) return true;
 
-    final matchesMerchant = r.merchant.toLowerCase().contains(query);
-    final matchesCategory = r.category.toLowerCase().contains(query);
-    final matchesInvoice = r.invoiceNumber.toLowerCase().contains(query);
-    final matchesProducts = r.products.any((p) => p.name.toLowerCase().contains(query));
+    final matchesMerchant = r.merchant.toLowerCase().contains(rawQuery);
+    final matchesCategory = r.category.toLowerCase().contains(rawQuery);
+    final matchesInvoice = r.invoiceNumber.toLowerCase().contains(rawQuery);
+    final matchesProducts = r.products.any((p) => p.name.toLowerCase().contains(rawQuery));
 
-    bool matchesAmount = false;
-    final parsedQueryVal = double.tryParse(query);
-    if (parsedQueryVal != null) {
-      matchesAmount = (r.totalAmount - parsedQueryVal).abs() < 10.0;
-    }
+    final amountStr = r.totalAmount.toStringAsFixed(2);
+    final amountIntStr = r.totalAmount.toStringAsFixed(0);
+    final matchesAmount = normalizedAmountQuery.isNotEmpty &&
+        (amountStr.contains(normalizedAmountQuery) || amountIntStr.contains(normalizedAmountQuery));
 
-    return matchesMerchant || matchesCategory || matchesInvoice || matchesProducts || matchesAmount;
+    final matchesDate = ddmmyyyy.format(r.purchaseDate).contains(rawQuery) ||
+        monthFull.format(r.purchaseDate).toLowerCase().contains(rawQuery) ||
+        monthShort.format(r.purchaseDate).toLowerCase().contains(rawQuery);
+
+    return matchesMerchant || matchesCategory || matchesInvoice || matchesProducts || matchesAmount || matchesDate;
   }).toList();
 });
