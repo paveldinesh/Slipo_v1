@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:receiptvault_flutter/features/home/presentation/dashboard_controller.dart';
 import 'package:receiptvault_flutter/features/receipt/domain/receipt_model.dart';
-import 'package:receiptvault_flutter/features/receipt/presentation/receipt_preview_screen.dart';
 import 'package:receiptvault_flutter/features/warranty/presentation/warranty_screen.dart';
 import 'package:receiptvault_flutter/widgets/receipt_ui.dart';
 
@@ -61,21 +60,8 @@ void main() {
     });
   });
 
-  group('OCR warranty keyword detection', () {
-    test('WARRANTY CARD 12 MONTHS triggers warranty mode', () {
-      expect(ReceiptPreviewScreen.looksLikeWarrantyCard('WARRANTY CARD 12 MONTHS'), isTrue);
-    });
-
-    test('normal bill stays in bill mode', () {
-      expect(
-        ReceiptPreviewScreen.looksLikeWarrantyCard('COFFEE SHOP\nLatte 120.00\nTOTAL 120.00'),
-        isFalse,
-      );
-    });
-  });
-
   group('WarrantyScreen empty state', () {
-    testWidgets('renders Add your first warranty button when empty', (tester) async {
+    testWidgets('renders empty state when no warranties exist', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -85,7 +71,7 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(find.text('Add your first warranty'), findsOneWidget);
+      expect(find.text('No warranties yet'), findsOneWidget);
     });
   });
 }

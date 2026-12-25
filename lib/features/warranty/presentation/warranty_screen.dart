@@ -371,11 +371,12 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> {
                 // ── Grouped List / Empty State ──────────────────────────────
                 Expanded(
                   child: !anyShown
-                      ? Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
+                      ? Center(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
                               Container(
                                 width: 96,
                                 height: 96,
@@ -418,7 +419,8 @@ class _WarrantyScreenState extends ConsumerState<WarrantyScreen> {
                               ),
                             ],
                           ),
-                        )
+                        ),
+                      )
                       : ListView(
                           padding: const EdgeInsets.fromLTRB(20, 0, 20, AppDimensions.bottomNavClearance),
                           children: [

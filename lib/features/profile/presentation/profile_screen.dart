@@ -264,7 +264,7 @@ class _MenuItem extends StatelessWidget {
     required this.onTap,
     this.iconColor,
     this.isLast = false,
-  }) : trailing = null;
+  });
 
   @override
   Widget build(BuildContext context) {

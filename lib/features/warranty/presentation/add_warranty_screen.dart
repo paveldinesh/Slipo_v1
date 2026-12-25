@@ -5,9 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import '../../auth/data/auth_repository.dart';
-import '../../receipt/presentation/receipt_controller.dart';
+import '../../home/presentation/dashboard_controller.dart';
+import '../../receipt/data/receipt_repository.dart';
+import '../../receipt/domain/receipt_model.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/spacing.dart';
-import '../../../core/theme/colors.dart';
+import '../../../theme/app_colors.dart';
 
 class AddWarrantyScreen extends ConsumerStatefulWidget {
   const AddWarrantyScreen({super.key});
@@ -83,26 +86,36 @@ class _AddWarrantyScreenState extends ConsumerState<AddWarrantyScreen> {
         ? (int.tryParse(_customMonthsCtrl.text.trim()) ?? 12)
         : _selectedDuration;
     final price = double.tryParse(_priceCtrl.text.trim()) ?? 0.0;
-    final isFirebase = ref.read(firebaseAvailableProvider);
+    final userId =
+        ref.read(authRepositoryProvider).currentUser?.uid ?? AppConstants.mockUserId;
+    final now = DateTime.now();
+    final shortId =
+        'WAR-${now.millisecondsSinceEpoch.toString().substring(6)}';
 
     setState(() => _isSaving = true);
     try {
-      await ref.read(receiptControllerProvider.notifier).saveReceipt(
-            merchant: _productCtrl.text.trim(),
-            category: _category,
-            purchaseDate: _purchaseDate,
-            currency: '₹',
-            subtotal: price,
-            tax: 0.0,
-            totalAmount: price,
-            paymentMethod: _storeCtrl.text.trim().isNotEmpty ? _storeCtrl.text.trim() : 'Other',
-            invoiceNumber: 'WAR-${DateTime.now().millisecondsSinceEpoch.toString().substring(6)}',
-            products: const [],
-            ocrText: 'WARRANTY_CARD',
-            warrantyMonths: months,
-            imageFile: _imagePath != null ? File(_imagePath!) : null,
-            isFirebaseAvailable: isFirebase,
-          );
+      final receipt = ReceiptModel(
+        id: shortId,
+        merchant: _productCtrl.text.trim(),
+        category: _category,
+        purchaseDate: _purchaseDate,
+        currency: AppConstants.currencyRupee,
+        subtotal: price,
+        tax: 0.0,
+        totalAmount: price,
+        paymentMethod:
+            _storeCtrl.text.trim().isNotEmpty ? _storeCtrl.text.trim() : 'Other',
+        invoiceNumber: shortId,
+        products: const [],
+        imageUrl: _imagePath,
+        ocrText: 'WARRANTY_CARD',
+        warrantyMonths: months,
+        createdAt: now,
+        updatedAt: now,
+        userId: userId,
+      );
+      await ref.read(receiptRepositoryProvider).addReceipt(receipt);
+      ref.invalidate(dashboardReceiptsProvider);
       if (!mounted) return;
       context.pop();
     } catch (e) {
